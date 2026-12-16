@@ -1,4 +1,4 @@
-import { pdf, renderToFile } from "@axonpdf/react";
+import { pdf, renderToFile } from "@axonpdf/react-native";
 import { File, Paths } from "expo-file-system";
 import { useEffect, useState } from "react";
 import { Button, StyleSheet, Text, View } from "react-native";

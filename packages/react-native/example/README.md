@@ -13,17 +13,20 @@ From the repo root, build the engine for phones and the packages first:
 bun install
 bun run build:native   # needs the Rust targets, cargo-ndk and cbindgen (root README)
 bun run build
+for p in core react react-native; do (cd packages/$p && bun pm pack --destination ../../dist-tarballs); done
 ```
 
-Then, in this folder:
+The app installs those tarballs, as an app would install the packages from npm: its
+`package.json` lists only `@axonpdf/react-native`, and `overrides` points the two packages that one
+depends on at their tarballs too. Then, in this folder:
 
 ```sh
-npm install            # copies the three packages from ../.. (install-links in .npmrc)
+npm install
 npx expo run:ios       # or: npx expo run:android
 ```
 
-It needs a development build: Expo Go can't load the engine. After changing a package, run
-`rm -rf node_modules/@axonpdf && npm install` to copy it again.
+It needs a development build: Expo Go can't load the engine. After packing again, run
+`rm -rf node_modules/@axonpdf package-lock.json && npm install`.
 
 The file is `report.pdf` in the app's documents folder. On the iOS simulator,
 `xcrun simctl get_app_container booted dev.axonpack.axonpdf.example data` gives the folder that

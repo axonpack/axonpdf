@@ -1,4 +1,4 @@
-import { Document, Font, Image, Page, StyleSheet, Text, View } from "@axonpdf/react";
+import { Document, Font, Image, Page, StyleSheet, Text, View } from "@axonpdf/react-native";
 
 // Bundled with the app: Metro serves them in development, the app holds them in a release build.
 Font.register({ family: "Lato", src: require("./assets/Lato-Regular.ttf") });
