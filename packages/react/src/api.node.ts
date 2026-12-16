@@ -12,6 +12,7 @@ platform.readFile = async (path) =>
 platform.sink = nodeSink;
 
 export * from "./shared.js";
+export { pdf } from "./pdf.js";
 export * from "./node/render-to.js";
 
 /**

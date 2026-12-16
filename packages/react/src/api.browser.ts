@@ -7,6 +7,7 @@ import { runProfile } from "./profile/run-profile.js";
 import { environmentError } from "./shared.js";
 
 export * from "./shared.js";
+export { pdf } from "./pdf.js";
 export { BlobProvider, PDFDownloadLink, PDFViewer, usePDF };
 export type { BlobProviderParams, BlobProviderProps } from "./dom/blob-provider.js";
 export type { PDFDownloadLinkProps } from "./dom/pdf-download-link.js";

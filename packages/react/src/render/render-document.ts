@@ -1,4 +1,5 @@
-import { createEngine, loadPageWidth, type RenderArgs } from "@axonpdf/core";
+import type { RenderArgs } from "@axonpdf/core";
+import { createEngine, loadPageWidth } from "#engine";
 
 import { addEmoji } from "../assets/emoji.js";
 import { Font } from "../font/font-store.js";
