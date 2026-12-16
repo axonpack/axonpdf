@@ -10,5 +10,5 @@ set_target_properties(axonpdf_ffi PROPERTIES
 add_library(react_native_axonpdf STATIC ../cpp/AxonpdfModule.cpp)
 target_include_directories(react_native_axonpdf PUBLIC ../cpp)
 target_compile_options(react_native_axonpdf PRIVATE -std=c++20 -fexceptions -frtti)
-# jsi and reactnative: the app build's aliases of React Native's prefab libraries.
-target_link_libraries(react_native_axonpdf jsi reactnative axonpdf_ffi)
+# jsi, reactnative and fbjni: the app build's aliases of React Native's prefab libraries.
+target_link_libraries(react_native_axonpdf jsi reactnative fbjni axonpdf_ffi)

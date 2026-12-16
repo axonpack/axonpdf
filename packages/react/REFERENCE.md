@@ -61,8 +61,7 @@ replaces `on Node` or `in a browser`.
 | `renderToBuffer(element)` | `Promise<Uint8Array>` | The whole PDF. |
 
 The engine runs synchronously on the JS thread, as it does in Node and the browser. Bundled files
-(`require()`) are read from Metro in development and from the app on iOS. In an Android release
-build they sit inside the app package, where they can't be read yet: pass a file path instead.
+(`require()`) are read from Metro in development and from the app in a release build.
 
 ## pdf
 

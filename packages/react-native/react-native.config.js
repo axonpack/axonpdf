@@ -1,5 +1,5 @@
-// A C++ TurboModule with no Java: autolinking adds android/CMakeLists.txt to the app's build and
-// registers AxonpdfModule by its kModuleName.
+// A C++ TurboModule: autolinking adds android/CMakeLists.txt to the app's build and registers
+// AxonpdfModule by its kModuleName. android/build.gradle only adds the Java asset reader.
 module.exports = {
   dependency: {
     platforms: {

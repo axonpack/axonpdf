@@ -18,6 +18,8 @@
     "cpp",
     "ios",
     "android/CMakeLists.txt",
+    "android/build.gradle",
+    "android/src",
     "android/jniLibs",
     "AxonpdfReactNative.podspec",
     "react-native.config.js",

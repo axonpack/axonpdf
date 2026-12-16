@@ -70,9 +70,8 @@ throw in React Native. Show the file with a PDF viewer component or a share shee
 - an `https://` URL
 - the bytes, as a `Uint8Array`
 
-In a release build on Android, bundled files live inside the app package, not on disk, so
-`require()` can't be read there yet. Copy the file out first, for example with `expo-asset`
-(`(await Asset.fromModule(require("./font.ttf")).downloadAsync()).localUri`), and pass the path.
+In development `require()`d files come from Metro. In a release build they come from the app: as
+files on iOS, and as app resources on Android, which a small Java class reads.
 
 ## Without @axonpdf/react
 

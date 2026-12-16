@@ -11,6 +11,10 @@
 
 #include "axonpdf.h"
 
+#ifdef __ANDROID__
+#include <fbjni/fbjni.h>
+#endif
+
 namespace facebook::react {
 
 namespace {
@@ -247,9 +251,31 @@ jsi::Value profileReport(jsi::Runtime &rt, TurboModule &, const jsi::Value *, si
   return jsi::String::createFromUtf8(rt, takeString(axonpdf_profile_report()));
 }
 
-/** A file's bytes as an ArrayBuffer. */
+#ifdef __ANDROID__
+struct JAxonpdfAssets : jni::JavaClass<JAxonpdfAssets> {
+  static constexpr auto kJavaDescriptor = "Ldev/axonpack/axonpdf/AxonpdfAssets;";
+};
+
+/** A file bundled with an Android release build, which is an app resource, not a file. */
+std::vector<uint8_t> readResource(jsi::Runtime &rt, const std::string &name) {
+  try {
+    auto cls = JAxonpdfAssets::javaClassStatic();
+    auto read = cls->getStaticMethod<jni::JArrayByte(jni::alias_ref<jni::JString>)>("read");
+    auto bytes = read(cls, jni::make_jstring(name));
+    auto pinned = bytes->pin();
+    return std::vector<uint8_t>(pinned.get(), pinned.get() + pinned.size());
+  } catch (const jni::JniException &e) {
+    throw jsi::JSError(rt, "Can't read " + name + ": " + e.what());
+  }
+}
+#endif
+
+/** A file's bytes as an ArrayBuffer; `res:<name>` is a bundled resource on Android. */
 jsi::Value readFile(jsi::Runtime &rt, TurboModule &, const jsi::Value *args, size_t) {
   auto path = args[0].getString(rt).utf8(rt);
+#ifdef __ANDROID__
+  if (path.rfind("res:", 0) == 0) return arrayBuffer(rt, readResource(rt, path.substr(4)));
+#endif
   std::ifstream file(path, std::ios::binary);
   if (!file) throw jsi::JSError(rt, "Can't read " + path + ": " + std::strerror(errno));
   std::vector<uint8_t> bytes((std::istreambuf_iterator<char>(file)), {});

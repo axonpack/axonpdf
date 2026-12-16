@@ -46,7 +46,8 @@ or `NaN` for a size the engine rejects.
 readFile(path: string): Uint8Array
 ```
 
-The bytes of a file. `path` is a file path or a `file://` URI. Throws `Can't read <path>: <reason>`.
+The bytes of a file. `path` is a file path, a `file://` URI, or on Android `res:<name>`, a file
+bundled as an app resource (`assetUri` gives these). Throws `Can't read <path>: <reason>`.
 
 ## writeFile
 
@@ -64,8 +65,8 @@ assetUri(asset: number): string
 ```
 
 Where a bundled file (`require("./font.ttf")`) is: Metro's `http://` URL in development, a
-`file://` URI in an iOS release build, and a resource name in an Android release build, which
-`readFile` can't open. Throws `No bundled asset with id <asset>`.
+`file://` URI in an iOS release build, and `res:<name>` in an Android release build, where the file
+is an app resource. `readFile` reads all three forms. Throws `No bundled asset with id <asset>`.
 
 ## Native files
 
@@ -74,6 +75,7 @@ Where a bundled file (`require("./font.ttf")`) is: Metro's `http://` URL in deve
 | `ios/Axonpdf.xcframework` | The engine for iOS devices and simulators, static. Only the `axonpdf_*` functions are exported. |
 | `android/jniLibs/<abi>/libaxonpdf_ffi.so` | The engine for arm64-v8a, armeabi-v7a, x86 and x86_64. |
 | `cpp/AxonpdfModule.cpp` | The TurboModule, shared by both platforms. |
+| `android/src/main/java/dev/axonpack/axonpdf/` | `AxonpdfAssets` reads bundled files from app resources for `readFile`. `AxonpdfPackage` lets autolinking include the Java. |
 | `AxonpdfReactNative.podspec` | The iOS pod. `codegenConfig.ios.modulesProvider` registers the module. |
 | `react-native.config.js` | Autolinking adds `android/CMakeLists.txt` to the app and registers the module by name. |
 
