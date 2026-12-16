@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Builds crates/ffi for phones, into this package:
 #   ios/Axonpdf.xcframework            device arm64, simulator arm64 + x86_64 (static)
-#   android/jniLibs/<abi>/libaxonpdf_ffi.so           for arm64-v8a, armeabi-v7a, x86_64
+#   android/jniLibs/<abi>/             libaxonpdf_ffi.so for arm64-v8a, armeabi-v7a, x86, x86_64
 #   cpp/axonpdf.h                      the C header, from cbindgen
 # Needs the Rust targets, cargo-ndk and cbindgen (README, Development setup), Xcode for iOS and
 # ANDROID_NDK_HOME (or an NDK in the Android SDK) for Android. `ios` or `android` builds one.
@@ -75,9 +75,10 @@ if [ "$which" = all ] || [ "$which" = android ]; then
   jni="$pkg/android/jniLibs"
   rm -rf "$jni"
   # A shared library: its version script keeps everything but the axonpdf_* functions local.
-  # 16 KB pages, as Android 15+ devices may use.
-  RUSTFLAGS="-C link-arg=-Wl,-z,max-page-size=16384" \
-    cargo ndk --manifest-path "$root/Cargo.toml" -t arm64-v8a -t armeabi-v7a -t x86_64 -P 24 -o "$jni" \
+  # 16 KB pages, as Android 15+ devices may use. The soname lets the app's library find it by
+  # name once Android has unpacked it.
+  RUSTFLAGS="-C link-arg=-Wl,-z,max-page-size=16384 -C link-arg=-Wl,-soname,libaxonpdf_ffi.so" \
+    cargo ndk --manifest-path "$root/Cargo.toml" -t arm64-v8a -t armeabi-v7a -t x86 -t x86_64 -P 24 -o "$jni" \
     rustc -p axonpdf-ffi --release --crate-type cdylib
   for so in "$jni"/*/libaxonpdf_ffi.so; do check_exports "$so"; done
   echo "android/jniLibs: $(du -sh "$jni" | cut -f1)"
