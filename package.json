@@ -5,6 +5,7 @@
   "scripts": {
     "build": "for p in font types stylesheet core react; do bun run --filter \"@axonpdf/$p\" build || exit 1; done",
     "build:wasm": "packages/core/scripts/build-wasm.sh",
+    "build:native": "packages/react-native/scripts/build-native.sh",
     "test": "bun run --filter '@axonpdf/*' test",
     "check-types": "bun run build && bun run --filter '*' check-types",
     "lint": "oxlint packages",

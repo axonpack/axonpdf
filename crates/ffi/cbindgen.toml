@@ -1,0 +1,6 @@
+language = "C"
+cpp_compat = true
+
+[export]
+# The C names are global: keep them clear of the platform headers (MacTypes has a `Handle`).
+prefix = "Axonpdf"
