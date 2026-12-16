@@ -2,7 +2,7 @@
 
 # axonpdf
 
-**Create PDF files from React components, in Node, the browser and Web Workers.**
+**Create PDF files from React components, in Node, the browser, Web Workers and React Native.**
 
 **[Documentation](https://axonpack.dev/docs/axonpdf/)** · [Getting started](https://axonpack.dev/docs/axonpdf/getting-started/) · [Reference](https://axonpack.dev/docs/axonpdf/react/reference/) · [Benchmarks](https://axonpack.dev/docs/axonpdf/benchmarks/)
 
@@ -11,7 +11,8 @@
 
 </div>
 
-axonpdf's engine is written in Rust, uses Yoga for flexbox, and is compiled to WebAssembly. It
+axonpdf's engine is written in Rust, uses Yoga for flexbox, and is compiled to WebAssembly, and
+to native code for iOS and Android. It
 writes each page as soon as it is finished, so documents of thousands of pages render in little memory. The
 packages are at an early 0.0.x version, so expect changes.
 
@@ -115,6 +116,7 @@ Coming from react-pdf 4.9.0? The [migration guide](https://axonpack.dev/docs/axo
 | [Migrate from react-pdf](https://axonpack.dev/docs/axonpdf/migrate-from-react-pdf/) | Changing one import or adding an npm alias |
 | [@axonpdf/react](https://axonpack.dev/docs/axonpdf/react/) | Components, styles, fonts, rendering, Web Workers |
 | [Reference](https://axonpack.dev/docs/axonpdf/react/reference/) | Every export, prop, style key and error |
+| [@axonpdf/react-native](https://axonpack.dev/docs/axonpdf/react-native/) | Rendering on the phone, in React Native and Expo apps |
 | [@axonpdf/core](https://axonpack.dev/docs/axonpdf/core/) | The engine on its own, for bindings to other frameworks |
 
 ## Packages
@@ -122,6 +124,7 @@ Coming from react-pdf 4.9.0? The [migration guide](https://axonpack.dev/docs/axo
 | Package | What it is |
 | --- | --- |
 | [`@axonpdf/react`](packages/react) | The components and render functions, for Node and the browser. Most apps need only this. |
+| [`@axonpdf/react-native`](packages/react-native) | The engine on iOS and Android, as a C++ TurboModule. `@axonpdf/react` uses it in React Native apps. |
 | [`@axonpdf/core`](packages/core) | The engine as WebAssembly, for Node, browsers and Workers. |
 
 `packages/font`, `packages/stylesheet` and `packages/types` are internal and aren't published.
@@ -138,6 +141,18 @@ Install Rust with [rustup](https://rustup.rs), then add the target that the WebA
 ```sh
 rustup target add wasm32-unknown-emscripten
 ```
+
+For `@axonpdf/react-native`, also add the phone targets, and the tools that build for Android and
+write the C header:
+
+```sh
+rustup target add aarch64-apple-ios aarch64-apple-ios-sim x86_64-apple-ios
+rustup target add aarch64-linux-android armv7-linux-androideabi i686-linux-android x86_64-linux-android
+cargo install cargo-ndk cbindgen
+```
+
+The iOS build needs Xcode. The Android build needs the Android NDK: it uses `ANDROID_NDK_HOME`, or
+the newest NDK in `$ANDROID_HOME/ndk`.
 
 ### C++ compiler
 
@@ -182,6 +197,7 @@ The JavaScript packages, from the repo root:
 source .tools/emsdk/emsdk_env.sh
 bun install
 bun run build:wasm    # the engine, into packages/core/wasm
+bun run build:native  # the engine for iOS and Android, into packages/react-native (optional)
 bun run build         # every package's build/ folder
 bun run test
 bun run check-types && bun run lint && bun run format:check
