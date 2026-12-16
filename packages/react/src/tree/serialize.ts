@@ -16,7 +16,18 @@ import { walk } from "./walk.js";
 type Mark = () => void;
 type Host = Exclude<Item, TextInstance>;
 
-const EMOJI = /\p{RGI_Emoji}/gv;
+/**
+ * Emoji as sequences. Hermes (React Native) has no `v` flag, so there an emoji is a pictograph
+ * with what joins to it, and a flag. Made with `new RegExp` so Hermes can parse this file.
+ */
+const EMOJI = (() => {
+  try {
+    return new RegExp("\\p{RGI_Emoji}", "gv");
+  } catch {
+    const pictograph = "\\p{Extended_Pictographic}(?:\\uFE0F|\\p{Emoji_Modifier})?";
+    return new RegExp(`${pictograph}(?:\\u200D${pictograph})*|\\p{Regional_Indicator}{2}`, "gu");
+  }
+})();
 const IMAGE_SOURCES = new Set(["src", "source", "srcSet"]);
 
 /** The tree JSON for a committed `Document` (shape in `types/tree.type.ts`). */
