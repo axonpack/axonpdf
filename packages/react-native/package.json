@@ -48,7 +48,7 @@
     "@axonpdf/core": "*"
   },
   "peerDependencies": {
-    "react-native": ">=0.79.0"
+    "react-native": ">=0.88.0"
   },
   "peerDependenciesMeta": {
     "react-native": {
