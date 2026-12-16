@@ -60,11 +60,12 @@ jobs:
           unset ANDROID_NDK_HOME
           packages/react-native/scripts/build-native.sh android
 
-      # The example installs the packages from their folders, so they need their builds on disk.
-      - name: Build packages
+      # The example installs the packed packages from dist-tarballs, as an app installs them from npm.
+      - name: Build and pack packages
         run: |
           bun run build:wasm
           bun run build
+          for p in core react react-native; do (cd packages/$p && bun pm pack --destination ../../dist-tarballs); done
 
       - name: Generate the example's Android project
         working-directory: packages/react-native/example
