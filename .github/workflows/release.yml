@@ -62,12 +62,55 @@ jobs:
           echo "channel=$channel" >> "$GITHUB_OUTPUT"
           echo "pending changesets: $pending, channel: $channel"
 
+  # The phone libraries for @axonpdf/react-native are gitignored build output, and the iOS one needs
+  # Xcode, so they're built here on macOS and handed to whichever publish job runs.
+  native:
+    name: Build the phone libraries
+    needs: plan
+    if: (needs.plan.outputs.pending == 'true' && (github.event_name == 'push' || needs.plan.outputs.channel == 'canary')) || (needs.plan.outputs.pending == 'false' && needs.plan.outputs.channel == 'stable')
+    runs-on: macos-latest
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout main
+        uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - name: Setup Rust
+        uses: dtolnay/rust-toolchain@1.95.0
+        with:
+          targets: aarch64-apple-ios,aarch64-apple-ios-sim,x86_64-apple-ios,aarch64-linux-android,armv7-linux-androideabi,i686-linux-android,x86_64-linux-android
+
+      - name: Install cargo-ndk and cbindgen
+        run: cargo install --locked cargo-ndk cbindgen
+
+      # build-native.sh builds with the ndkVersion of the oldest supported React Native.
+      - name: Install the Android NDK
+        run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "ndk;27.1.12297006" > /dev/null
+
+      # The runner's ANDROID_NDK_HOME points at its own newest NDK; unset, the script uses the pinned one.
+      - name: Build the phone libraries
+        run: |
+          unset ANDROID_NDK_HOME
+          packages/react-native/scripts/build-native.sh
+
+      - name: Upload the phone libraries
+        uses: actions/upload-artifact@v4
+        with:
+          name: react-native-native
+          if-no-files-found: error
+          path: |
+            packages/react-native/ios/Axonpdf.xcframework
+            packages/react-native/android/jniLibs
+            packages/react-native/cpp/axonpdf.h
+
   # Publishes a canary of every package with a pending changeset, under the `canary` dist-tag. The
   # snapshot rewrites versions in this checkout only: nothing is committed, `main` still says the
   # stable version, and the same changesets feed the Version Packages PR beside this job.
   canary:
     name: Canary Release
-    needs: plan
+    needs: [plan, native]
     if: needs.plan.outputs.pending == 'true' && (github.event_name == 'push' || needs.plan.outputs.channel == 'canary')
     runs-on: ubuntu-latest
     permissions:
@@ -119,8 +162,24 @@ jobs:
       - name: Build WebAssembly
         run: bun run build:wasm
 
+      - name: Download the phone libraries
+        uses: actions/download-artifact@v4
+        with:
+          name: react-native-native
+          path: packages/react-native
+
       - name: Build packages
         run: bun run build
+
+      # A package without the engine would install fine and fail on the first render.
+      - name: Check the phone libraries are in @axonpdf/react-native
+        working-directory: packages/react-native
+        run: |
+          files="$(npm pack --dry-run --json | jq -r '.[0].files[].path')"
+          for f in ios/Axonpdf.xcframework/Info.plist cpp/axonpdf.h \
+            android/jniLibs/{arm64-v8a,armeabi-v7a,x86,x86_64}/libaxonpdf_ffi.so; do
+            grep -qx "$f" <<< "$files" || { echo "missing from @axonpdf/react-native: $f"; exit 1; }
+          done
 
       - name: Publish canary
         run: bunx changeset publish --tag canary --no-git-tag
@@ -173,7 +232,7 @@ jobs:
   # changesets behind, or by a manual run.
   stable:
     name: Stable Release
-    needs: plan
+    needs: [plan, native]
     if: needs.plan.outputs.pending == 'false' && needs.plan.outputs.channel == 'stable'
     runs-on: ubuntu-latest
     permissions:
@@ -220,8 +279,24 @@ jobs:
       - name: Build WebAssembly
         run: bun run build:wasm
 
+      - name: Download the phone libraries
+        uses: actions/download-artifact@v4
+        with:
+          name: react-native-native
+          path: packages/react-native
+
       - name: Build packages
         run: bun run build
+
+      # A package without the engine would install fine and fail on the first render.
+      - name: Check the phone libraries are in @axonpdf/react-native
+        working-directory: packages/react-native
+        run: |
+          files="$(npm pack --dry-run --json | jq -r '.[0].files[].path')"
+          for f in ios/Axonpdf.xcframework/Info.plist cpp/axonpdf.h \
+            android/jniLibs/{arm64-v8a,armeabi-v7a,x86,x86_64}/libaxonpdf_ffi.so; do
+            grep -qx "$f" <<< "$files" || { echo "missing from @axonpdf/react-native: $f"; exit 1; }
+          done
 
       # Not a bare `changeset publish`: its tags are annotated, which needs a git identity the runner
       # doesn't have, and it drops the failure without a word. The action sets one, pushes the tags
