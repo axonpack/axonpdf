@@ -1,0 +1,72 @@
+# macOS runners cost more, so iOS has its own workflow: disable it in the Actions UI and run it by hand.
+name: iOS
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, labeled]
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  # The iOS library and the Expo example compiled for the simulator. Nothing is run.
+  ios:
+    name: iOS library and example build
+    if: github.repository == 'axonpack/axonpdf'
+    runs-on: macos-latest
+    steps:
+      - name: Checkout repo
+        uses: actions/checkout@v4
+
+      - name: Setup bun
+        uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.4.2
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      - name: Setup Rust
+        uses: dtolnay/rust-toolchain@1.95.0
+        with:
+          targets: wasm32-unknown-emscripten,aarch64-apple-ios,aarch64-apple-ios-sim,x86_64-apple-ios
+
+      # build-wasm.sh needs exactly this Emscripten version.
+      - name: Setup Emscripten
+        uses: mymindstorm/setup-emsdk@v14
+        with:
+          version: 7.0.0
+
+      - name: Install cbindgen
+        run: cargo install --locked cbindgen
+
+      - name: Install dependencies
+        run: bun install --frozen-lockfile
+        env:
+          HUSKY: 0
+
+      - name: Build the iOS library
+        run: packages/react-native/scripts/build-native.sh ios
+
+      # The example installs the packages from their folders, so they need their builds on disk.
+      - name: Build packages
+        run: |
+          bun run build:wasm
+          bun run build
+
+      - name: Generate the example's iOS project
+        working-directory: packages/react-native/example
+        run: |
+          npm install --no-audit --no-fund
+          npx expo prebuild --platform ios
+
+      - name: Build the example for the iOS simulator
+        working-directory: packages/react-native/example/ios
+        run: |
+          xcodebuild -workspace axonpdfexample.xcworkspace -scheme axonpdfexample \
+            -configuration Release -sdk iphonesimulator -destination "generic/platform=iOS Simulator" \
+            CODE_SIGNING_ALLOWED=NO build

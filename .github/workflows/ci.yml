@@ -77,12 +77,12 @@ jobs:
           npm ci --prefix parity
           node parity/compare.mjs --reference parity/reference
 
-  # The phone libraries need Xcode, so this runs on macOS: build-native.sh with its export check, then
-  # the Expo example compiled for the iOS simulator and as an Android release. Nothing is run.
-  native:
-    name: Phone libraries and example build
+  # The Android library and the Expo example compiled as an Android release. Nothing is run. iOS
+  # needs a macOS runner, so it has its own workflow, ios.yml.
+  android:
+    name: Android library and example build
     if: github.repository == 'axonpack/axonpdf'
-    runs-on: macos-latest
+    runs-on: ubuntu-latest
     steps:
       - name: Checkout repo
         uses: actions/checkout@v4
@@ -100,7 +100,7 @@ jobs:
       - name: Setup Rust
         uses: dtolnay/rust-toolchain@1.95.0
         with:
-          targets: wasm32-unknown-emscripten,aarch64-apple-ios,aarch64-apple-ios-sim,x86_64-apple-ios,aarch64-linux-android,armv7-linux-androideabi,i686-linux-android,x86_64-linux-android
+          targets: wasm32-unknown-emscripten,aarch64-linux-android,armv7-linux-androideabi,i686-linux-android,x86_64-linux-android
 
       # build-wasm.sh needs exactly this Emscripten version.
       - name: Setup Emscripten
@@ -121,10 +121,10 @@ jobs:
           HUSKY: 0
 
       # The runner's ANDROID_NDK_HOME points at its own newest NDK; unset, the script uses the pinned one.
-      - name: Build the phone libraries
+      - name: Build the Android library
         run: |
           unset ANDROID_NDK_HOME
-          bun run build:native
+          packages/react-native/scripts/build-native.sh android
 
       # The example installs the packages from their folders, so they need their builds on disk.
       - name: Build packages
@@ -132,18 +132,11 @@ jobs:
           bun run build:wasm
           bun run build
 
-      - name: Generate the example's native projects
+      - name: Generate the example's Android project
         working-directory: packages/react-native/example
         run: |
           npm install --no-audit --no-fund
-          npx expo prebuild
-
-      - name: Build the example for the iOS simulator
-        working-directory: packages/react-native/example/ios
-        run: |
-          xcodebuild -workspace axonpdfexample.xcworkspace -scheme axonpdfexample \
-            -configuration Release -sdk iphonesimulator -destination "generic/platform=iOS Simulator" \
-            CODE_SIGNING_ALLOWED=NO build
+          npx expo prebuild --platform android
 
       - name: Build the example as an Android release
         working-directory: packages/react-native/example/android

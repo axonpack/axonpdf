@@ -19,9 +19,10 @@ which="${1:-all}"
 exports=$(sed -n 's/^exports+*=,*//p' "$root/packages/core/scripts/build-wasm.sh" | tr ',' '\n' | sed 's/^_//' | sort)
 
 # $1: a built library; fails unless it exports exactly the axonpdf_* functions above.
+nm=nm
 check_exports() {
   local found
-  found=$(nm -g --defined-only "$1" 2>/dev/null | awk '{print $3}' | sed 's/^_//' | grep '^axonpdf_' | sort -u)
+  found=$("$nm" -g --defined-only "$1" 2>/dev/null | awk '{print $3}' | sed 's/^_//' | grep '^axonpdf_' | sort -u)
   if [ "$found" != "$exports" ]; then
     echo "$1: exported functions differ from build-wasm.sh:" >&2
     diff <(echo "$exports") <(echo "$found") >&2 || true
@@ -81,6 +82,8 @@ if [ "$which" = all ] || [ "$which" = android ]; then
   RUSTFLAGS="-C link-arg=-Wl,-z,max-page-size=16384 -C link-arg=-Wl,-soname,libaxonpdf_ffi.so" \
     cargo ndk --manifest-path "$root/Cargo.toml" -t arm64-v8a -t armeabi-v7a -t x86 -t x86_64 -P 24 -o "$jni" \
     rustc -p axonpdf-ffi --release --crate-type cdylib
+  # The NDK's nm reads every Android ABI, where a Linux host's nm may only read its own.
+  nm="$(ls "$ANDROID_NDK_HOME"/toolchains/llvm/prebuilt/*/bin/llvm-nm)"
   for so in "$jni"/*/libaxonpdf_ffi.so; do check_exports "$so"; done
   echo "android/jniLibs: $(du -sh "$jni" | cut -f1)"
 fi
