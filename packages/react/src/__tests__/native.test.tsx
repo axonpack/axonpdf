@@ -2,22 +2,24 @@ import { appendFileSync, mkdtempSync, readFileSync, writeFileSync } from "node:f
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
-import { describe, expect, it, vi } from "vitest";
+import { createEngine, loadPageWidth } from "@axonpdf/core";
+import { describe, expect, it } from "vitest";
 
 import pkg from "../../package.json" with { type: "json" };
 
-// The native module, with Node's file system in its place; the engine under test is the
-// WebAssembly one, as `#engine` resolves without the `react-native` condition.
+// What @axonpdf/react-native binds, with Node's file system and the WebAssembly engine in place of
+// the phone's (`#engine` resolves to it here, without the `react-native` condition).
 const logo = join(import.meta.dirname, "../../example/public/logo.png");
-vi.mock("@axonpdf/react-native", () => ({
+const native = await import("../index.native.js");
+const { Document, Image, Page, Text, pdf, renderToBuffer, renderToFile } = native;
+const binding = {
+  createEngine,
+  loadPageWidth,
   readFile: (path: string) => new Uint8Array(readFileSync(path)),
   writeFile: (path: string, bytes: Uint8Array, append = false) =>
     (append ? appendFileSync : writeFileSync)(path, bytes),
   assetUri: (asset: number) => (asset === 7 ? logo : `missing-${asset}`),
-}));
-
-const native = await import("../index.native.js");
-const { Document, Image, Page, Text, pdf, renderToBuffer, renderToFile } = native;
+};
 
 const doc = (
   <Document>
@@ -35,6 +37,13 @@ describe("React Native entry", () => {
     expect(Object.keys(pkg.exports["."])[0]).toBe("react-native");
     expect(pkg.exports["."]["react-native"].default).toBe(`./${pkg["react-native"]}`);
     expect(pkg.imports["#engine"]["react-native"]).toBe("./build/render/engine.native.js");
+  });
+
+  it("asks for @axonpdf/react-native until it binds the engine", async () => {
+    await expect(renderToFile(doc, "unused.pdf")).rejects.toThrow(
+      "install @axonpdf/react-native and import from it",
+    );
+    native.setNativeBinding(binding);
   });
 
   it("renders to bytes, with a bundled image and the page footer", async () => {

@@ -1,7 +1,7 @@
-import { writeFile } from "@axonpdf/react-native";
 import type { ReactElement } from "react";
 
 import { layoutData, mount } from "../pdf.js";
+import { nativeBinding } from "../render/engine.native.js";
 import type { DocumentProps } from "../types/props.type.js";
 import { concat } from "./buffer-sink.js";
 
@@ -30,6 +30,7 @@ export async function renderToBuffer(element: Element): Promise<Uint8Array> {
  * stays flat. Resolves with the path it was given.
  */
 export async function renderToFile(element: Element, filePath: string): Promise<string> {
+  const { writeFile } = nativeBinding();
   writeFile(filePath, new Uint8Array(0));
   await renderTo(element, (chunk) => writeFile(filePath, chunk, true));
   return filePath;

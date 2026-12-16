@@ -1,4 +1,3 @@
-import { assetUri, readFile } from "@axonpdf/react-native";
 import type { ReactElement } from "react";
 
 import type * as dom from "./api.browser.js";
@@ -6,16 +5,18 @@ import { bufferSink } from "./native/buffer-sink.js";
 import type * as node from "./node/render-to.js";
 import { pdf as sharedPdf, type PDFInstance } from "./pdf.js";
 import { platform } from "./platform.js";
+import { nativeBinding } from "./render/engine.native.js";
 import { runProfile } from "./profile/run-profile.js";
 import { environmentError } from "./shared.js";
 import type { DocumentProps } from "./types/props.type.js";
 
-platform.readFile = async (path) => readFile(path);
-platform.asset = assetUri;
+platform.readFile = async (path) => nativeBinding().readFile(path);
+platform.asset = (asset) => nativeBinding().assetUri(asset);
 platform.sink = bufferSink;
 
 export * from "./shared.js";
 export * from "./native/render-to.js";
+export { setNativeBinding, type NativeBinding } from "./render/engine.native.js";
 
 /** A document to render; in React Native `toBuffer` gives the whole PDF as bytes. */
 export type NativePDFInstance = Omit<PDFInstance, "toBuffer" | "toBlob"> & {

@@ -3,7 +3,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "build": "for p in font types stylesheet core react-native react; do bun run --filter \"@axonpdf/$p\" build || exit 1; done",
+    "build": "for p in font types stylesheet core react react-native; do bun run --filter \"@axonpdf/$p\" build || exit 1; done",
     "build:wasm": "packages/core/scripts/build-wasm.sh",
     "build:native": "packages/react-native/scripts/build-native.sh",
     "test": "bun run --filter '@axonpdf/*' test",

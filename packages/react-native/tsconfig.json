@@ -15,7 +15,8 @@
     "noUnusedLocals": true,
     "noUnusedParameters": true,
     "rootDir": "./src",
-    "outDir": "./build"
+    "outDir": "./build",
+    "customConditions": ["react-native"]
   },
   "include": ["./src"],
   "exclude": ["**/__tests__"]
