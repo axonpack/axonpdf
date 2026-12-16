@@ -2,6 +2,11 @@
 
 ## Exports
 
+Everything `@axonpdf/react` exports in React Native: the components, `StyleSheet`, `Font`, `pdf`,
+`renderToFile`, `renderToBuffer` and the rest, listed in the
+[`@axonpdf/react` reference](https://axonpack.dev/docs/axonpdf/react/reference/) under React Native.
+Importing this package connects them to the engine below. It also exports:
+
 | Export | Kind |
 | --- | --- |
 | `createEngine()` | function |
@@ -10,8 +15,8 @@
 | `writeFile(path, bytes, append?)` | function |
 | `assetUri(asset)` | function |
 
-`@axonpdf/react` uses these under its `react-native` condition. An app calls them only to drive the
-engine itself or to read and write files without another package.
+An app calls these only to drive the engine itself or to read and write files without another
+package.
 
 The native module is a C++ TurboModule named `Axonpdf`. It is looked up on the first call, and a
 build without it throws React Native's `TurboModuleRegistry.getEnforcing(...): 'Axonpdf' could not

@@ -1,7 +1,7 @@
 {
   "name": "@axonpdf/react-native",
   "version": "0.0.6",
-  "description": "The axonpdf engine for React Native and Expo, as a C++ TurboModule",
+  "description": "Create PDF files with React components on iOS and Android, in React Native and Expo apps",
   "homepage": "https://axonpack.dev/docs/axonpdf/react-native/",
   "bugs": {
     "url": "https://github.com/axonpack/axonpdf/issues"

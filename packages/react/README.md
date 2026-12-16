@@ -83,17 +83,17 @@ streaming from a server, and updating a document after it has rendered.
 
 ## In React Native and Expo
 
-Add [`@axonpdf/react-native`](https://axonpack.dev/docs/axonpdf/react-native/) and keep your
-imports from `@axonpdf/react`. React Native picks a build that renders with the engine compiled for
-the phone, with no WebAssembly. It needs a development build, not Expo Go.
+Install [`@axonpdf/react-native`](https://axonpack.dev/docs/axonpdf/react-native/) and import
+from it. It has everything this package has in React Native, and renders with the engine compiled
+for the phone, with no WebAssembly. It needs a development build, not Expo Go.
 
 ```sh
-npx expo install @axonpdf/react @axonpdf/react-native
+npx expo install @axonpdf/react-native
 npx expo prebuild
 ```
 
 ```tsx
-import { renderToFile } from "@axonpdf/react";
+import { renderToFile } from "@axonpdf/react-native";
 import { File, Paths } from "expo-file-system";
 
 await renderToFile(<Invoice />, new File(Paths.document, "invoice.pdf").uri);

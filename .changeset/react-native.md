@@ -4,7 +4,6 @@
 '@axonpdf/react-native': patch
 ---
 
-- New package `@axonpdf/react-native`: the engine on iOS and Android, as a C++ TurboModule. It needs a development build (not Expo Go).
-- `@axonpdf/react` renders in React Native apps with the same imports. Install `@axonpdf/react-native` next to it.
+- New package `@axonpdf/react-native`: every component and render function of `@axonpdf/react`, rendered on iOS and Android by the engine as a C++ TurboModule. An app installs only this package and imports from it. It needs a development build (not Expo Go).
 - In React Native, `renderToFile(element, path)` writes the PDF page by page, and `renderToBuffer` and `pdf().toBuffer()` give a `Uint8Array`.
 - Fonts and images can be `require()`d files, file paths or `file://` URIs, in development and release builds.

@@ -124,7 +124,7 @@ Coming from react-pdf 4.9.0? The [migration guide](https://axonpack.dev/docs/axo
 | Package | What it is |
 | --- | --- |
 | [`@axonpdf/react`](packages/react) | The components and render functions, for Node and the browser. Most apps need only this. |
-| [`@axonpdf/react-native`](packages/react-native) | The engine on iOS and Android, as a C++ TurboModule. `@axonpdf/react` uses it in React Native apps. |
+| [`@axonpdf/react-native`](packages/react-native) | `@axonpdf/react` for React Native and Expo apps, rendered by the engine on iOS and Android as a C++ TurboModule. Apps install only this package. |
 | [`@axonpdf/core`](packages/core) | The engine as WebAssembly, for Node, browsers and Workers. |
 
 `packages/font`, `packages/stylesheet` and `packages/types` are internal and aren't published.

@@ -2,7 +2,7 @@
 
 # @axonpdf/react-native
 
-**The axonpdf engine on iOS and Android, for React Native and Expo apps.**
+**Create PDF files with React components on iOS and Android, in React Native and Expo apps.**
 
 **[Documentation](https://axonpack.dev/docs/axonpdf/react-native/)** · [Reference](https://axonpack.dev/docs/axonpdf/react-native/reference/)
 
@@ -11,9 +11,10 @@
 
 </div>
 
-You write the document with [`@axonpdf/react`](https://axonpack.dev/docs/axonpdf/react/), as you
-would for Node or the browser. In a React Native app that package picks this one up, and the PDF is
-laid out and written by the engine compiled for the phone, on the JS thread, with no WebAssembly.
+This package has the components and render functions of
+[`@axonpdf/react`](https://axonpack.dev/docs/axonpdf/react/), and renders with the engine compiled
+for the phone, on the JS thread, with no WebAssembly. A document written for Node or the browser
+renders here unchanged once its import says `@axonpdf/react-native`.
 
 It needs the New Architecture, and is tested with Expo SDK 58 and React Native 0.88. Expo Go can't
 load native code, so use a development build.
@@ -21,11 +22,11 @@ load native code, so use a development build.
 ## Install
 
 ```sh
-npx expo install @axonpdf/react @axonpdf/react-native
+npx expo install @axonpdf/react-native
 ```
 
-In a bare React Native app, `npm install @axonpdf/react @axonpdf/react-native`, then
-`cd ios && pod install`.
+In a bare React Native app, `npm install @axonpdf/react-native`, then `cd ios && pod install`. It
+brings `@axonpdf/react` and `@axonpdf/core` with it, so the app lists only this package.
 
 There is no config plugin. Run `npx expo prebuild` (or `npx expo run:ios` and
 `npx expo run:android`) after installing, so the native code is linked into the app.
@@ -33,7 +34,7 @@ There is no config plugin. Run `npx expo prebuild` (or `npx expo run:ios` and
 ## Example
 
 ```tsx
-import { Document, Font, Page, Text, renderToFile } from "@axonpdf/react";
+import { Document, Font, Page, Text, renderToFile } from "@axonpdf/react-native";
 import { File, Paths } from "expo-file-system";
 
 Font.register({ family: "Lato", src: require("./assets/Lato-Regular.ttf") });
@@ -73,9 +74,9 @@ throw in React Native. Show the file with a PDF viewer component or a share shee
 In development `require()`d files come from Metro. In a release build they come from the app: as
 files on iOS, and as app resources on Android, which a small Java class reads.
 
-## Without @axonpdf/react
+## The engine and file helpers
 
-The package also exports the engine and its file helpers, for a binding of your own:
+The package also exports the engine and the file functions it renders with:
 
 | Export | What it does |
 | --- | --- |
