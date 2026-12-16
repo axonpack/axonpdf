@@ -151,8 +151,9 @@ rustup target add aarch64-linux-android armv7-linux-androideabi i686-linux-andro
 cargo install cargo-ndk cbindgen
 ```
 
-The iOS build needs Xcode. The Android build needs the Android NDK: it uses `ANDROID_NDK_HOME`, or
-the newest NDK in `$ANDROID_HOME/ndk`.
+The iOS build needs Xcode. The Android build needs NDK 27.1.12297006 in `$ANDROID_HOME/ndk`, or
+`ANDROID_NDK_HOME` set to another NDK. The version is the `ndkVersion` of React Native 0.88, the oldest
+the package supports, and moves with that minimum, not with the newest NDK.
 
 ### C++ compiler
 

@@ -66,12 +66,13 @@ if [ "$which" = all ] || [ "$which" = ios ]; then
 fi
 
 if [ "$which" = all ] || [ "$which" = android ]; then
-  if [ -z "${ANDROID_NDK_HOME:-}" ]; then
-    sdk="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-}}"
-    ANDROID_NDK_HOME="$(ls -d "$sdk"/ndk/* 2>/dev/null | sort -V | tail -1)"
-    export ANDROID_NDK_HOME
-  fi
-  [ -d "$ANDROID_NDK_HOME" ] || { echo "no Android NDK: set ANDROID_NDK_HOME" >&2; exit 1; }
+  # The ndkVersion of the oldest React Native the package supports (0.88), not the newest NDK.
+  ndk=27.1.12297006
+  export ANDROID_NDK_HOME="${ANDROID_NDK_HOME:-${ANDROID_HOME:-${ANDROID_SDK_ROOT:-}}/ndk/$ndk}"
+  [ -d "$ANDROID_NDK_HOME" ] || {
+    echo "no Android NDK at $ANDROID_NDK_HOME: install NDK $ndk (sdkmanager \"ndk;$ndk\") or set ANDROID_NDK_HOME" >&2
+    exit 1
+  }
   jni="$pkg/android/jniLibs"
   rm -rf "$jni"
   # A shared library: its version script keeps everything but the axonpdf_* functions local.
