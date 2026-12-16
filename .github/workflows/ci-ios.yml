@@ -1,5 +1,5 @@
 # macOS runners cost more, so iOS has its own workflow: disable it in the Actions UI and run it by hand.
-name: iOS
+name: ci-ios
 
 on:
   pull_request:
