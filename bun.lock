@@ -49,6 +49,19 @@
         "react": "^18.0.0 || ^19.0.0",
       },
     },
+    "packages/react-native": {
+      "name": "@axonpdf/react-native",
+      "version": "0.0.6",
+      "dependencies": {
+        "@axonpdf/core": "*",
+      },
+      "peerDependencies": {
+        "react-native": ">=0.79.0",
+      },
+      "optionalPeers": [
+        "react-native",
+      ],
+    },
     "packages/react/example": {
       "name": "axonpdf-react-example",
       "version": "0.0.0",
@@ -93,6 +106,8 @@
     "@axonpdf/font": ["@axonpdf/font@workspace:packages/font"],
 
     "@axonpdf/react": ["@axonpdf/react@workspace:packages/react"],
+
+    "@axonpdf/react-native": ["@axonpdf/react-native@workspace:packages/react-native"],
 
     "@axonpdf/stylesheet": ["@axonpdf/stylesheet@workspace:packages/stylesheet"],
 

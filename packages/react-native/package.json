@@ -1,0 +1,66 @@
+{
+  "name": "@axonpdf/react-native",
+  "version": "0.0.6",
+  "description": "The axonpdf engine for React Native and Expo, as a C++ TurboModule",
+  "homepage": "https://axonpack.dev/docs/axonpdf/react-native/",
+  "bugs": {
+    "url": "https://github.com/axonpack/axonpdf/issues"
+  },
+  "license": "MIT",
+  "author": "Md Asadujjaman <abappi2019@gmail.com> (https://github.com/abappi19)",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/axonpack/axonpdf.git",
+    "directory": "packages/react-native"
+  },
+  "files": [
+    "build",
+    "cpp",
+    "ios",
+    "android/CMakeLists.txt",
+    "android/jniLibs",
+    "AxonpdfReactNative.podspec",
+    "react-native.config.js",
+    "CHANGELOG.md"
+  ],
+  "type": "module",
+  "sideEffects": false,
+  "main": "build/index.js",
+  "types": "build/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./build/index.d.ts",
+      "default": "./build/index.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "publishConfig": {
+    "registry": "https://registry.npmjs.org/"
+  },
+  "scripts": {
+    "build": "rm -rf build && tsc",
+    "build:native": "scripts/build-native.sh",
+    "check-types": "tsc --noEmit -p tsconfig.check.json"
+  },
+  "dependencies": {
+    "@axonpdf/core": "*"
+  },
+  "peerDependencies": {
+    "react-native": ">=0.79.0"
+  },
+  "peerDependenciesMeta": {
+    "react-native": {
+      "optional": true
+    }
+  },
+  "codegenConfig": {
+    "name": "AxonpdfSpec",
+    "type": "modules",
+    "jsSrcsDir": "build",
+    "ios": {
+      "modulesProvider": {
+        "Axonpdf": "AxonpdfModuleProvider"
+      }
+    }
+  }
+}
