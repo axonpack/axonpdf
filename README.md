@@ -91,6 +91,11 @@ export function DownloadButton() {
 }
 ```
 
+In React Native, `@axonpdf/react-native` has `renderToFile` (writes the file and resolves with its path),
+`renderToBuffer` and `pdf(<Report />).toBuffer()`, the last two giving a `Uint8Array`. `PDFViewer`,
+`PDFDownloadLink`, `BlobProvider`, `usePDF` and `renderToStream` throw there; show the file with a
+PDF viewer component or a share sheet.
+
 [Rendering](https://axonpack.dev/docs/axonpdf/react/rendering/) has every option and return type,
 streaming from a server, and updating a document after it has rendered.
 
