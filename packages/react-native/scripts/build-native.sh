@@ -21,10 +21,12 @@ exports=$(sed -n 's/^exports+*=,*//p' "$root/packages/core/scripts/build-wasm.sh
 # $1: a built library; fails unless it exports exactly the axonpdf_* functions above.
 nm=nm
 check_exports() {
-  local found
-  found=$("$nm" -g --defined-only "$1" 2>/dev/null | awk '{print $3}' | sed 's/^_//' | grep '^axonpdf_' | sort -u)
+  local syms found
+  syms=$("$nm" -g --defined-only "$1") || { echo "$1: $nm couldn't read it" >&2; exit 1; }
+  # `|| true`: no match must reach the message below, not end the script silently under pipefail.
+  found=$(echo "$syms" | awk '{print $3}' | sed 's/^_//' | grep '^axonpdf_' | sort -u || true)
   if [ "$found" != "$exports" ]; then
-    echo "$1: exported functions differ from build-wasm.sh:" >&2
+    echo "$1: exported functions differ from build-wasm.sh (read with $nm):" >&2
     diff <(echo "$exports") <(echo "$found") >&2 || true
     exit 1
   fi
@@ -39,6 +41,8 @@ cbindgen --config "$root/crates/ffi/cbindgen.toml" "$root/crates/ffi" -o "$pkg/c
 
 if [ "$which" = all ] || [ "$which" = ios ]; then
   export IPHONEOS_DEPLOYMENT_TARGET=15.1
+  # Xcode's own tools, whatever else (emsdk, Homebrew) is first on PATH.
+  nm="$(xcrun -f nm)"
   work="$target/react-native-ios"
   rm -rf "$work" "$pkg/ios/Axonpdf.xcframework"
   mkdir -p "$work"
@@ -46,17 +50,17 @@ if [ "$which" = all ] || [ "$which" = ios ]; then
   # axonpdf_* symbols global, then archived again.
   single() {
     cargo_release "$1"
-    ld -r -arch "$2" -platform_version "$3" "$IPHONEOS_DEPLOYMENT_TARGET" "$IPHONEOS_DEPLOYMENT_TARGET" \
+    xcrun ld -r -arch "$2" -platform_version "$3" "$IPHONEOS_DEPLOYMENT_TARGET" "$IPHONEOS_DEPLOYMENT_TARGET" \
       -exported_symbol '_axonpdf_*' \
       -force_load "$target/$1/release/libaxonpdf_ffi.a" -o "$work/$1.o"
-    libtool -static -o "$4" "$work/$1.o"
+    xcrun libtool -static -o "$4" "$work/$1.o"
     check_exports "$4"
   }
   mkdir -p "$work/device" "$work/simulator"
   single aarch64-apple-ios arm64 ios "$work/device/libaxonpdf.a"
   single aarch64-apple-ios-sim arm64 ios-simulator "$work/sim-arm64.a"
   single x86_64-apple-ios x86_64 ios-simulator "$work/sim-x86_64.a"
-  lipo -create "$work/sim-arm64.a" "$work/sim-x86_64.a" -output "$work/simulator/libaxonpdf.a"
+  xcrun lipo -create "$work/sim-arm64.a" "$work/sim-x86_64.a" -output "$work/simulator/libaxonpdf.a"
   mkdir -p "$work/headers"
   cp "$pkg/cpp/axonpdf.h" "$work/headers/"
   xcodebuild -create-xcframework \
