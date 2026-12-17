@@ -16,8 +16,8 @@ This package has the components and render functions of
 for the phone, on the JS thread, with no WebAssembly. A document written for Node or the browser
 renders here unchanged once its import says `@axonpdf/react-native`.
 
-It needs the New Architecture, and is tested with Expo SDK 58 and React Native 0.88. Expo Go can't
-load native code, so use a development build.
+It needs the New Architecture, iOS 15.1 or later and Android 7.0 (API 24) or later, and is tested
+with Expo SDK 58 and React Native 0.88. Expo Go can't load native code, so use a development build.
 
 ## Install
 
