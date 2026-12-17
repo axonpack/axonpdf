@@ -14,11 +14,12 @@ Install Rust with [rustup](https://rustup.rs), then add the target that the WebA
 rustup target add wasm32-unknown-emscripten
 ```
 
-For `@axonpdf/react-native`, also add the phone targets, and the tools that build for Android and
-write the C header:
+For `@axonpdf/react-native`, also add the phone targets, `llvm-tools` (the iOS build strips LLVM
+bitcode with it), and the tools that build for Android and write the C header:
 
 ```sh
 rustup target add aarch64-apple-ios aarch64-apple-ios-sim x86_64-apple-ios
+rustup component add llvm-tools
 rustup target add aarch64-linux-android armv7-linux-androideabi i686-linux-android x86_64-linux-android
 cargo install cargo-ndk cbindgen
 ```

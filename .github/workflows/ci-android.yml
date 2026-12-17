@@ -4,11 +4,23 @@ name: ci-android
 on:
   pull_request:
     types: [opened, synchronize, reopened, labeled]
+    # Only changes that reach the phone build.
+    paths:
+      - packages/react-native/**
+      - packages/react/src/**
+      - packages/core/**
+      - crates/**
+      - Cargo.toml
+      - Cargo.lock
+      - .github/workflows/ci-android.yml
   workflow_dispatch:
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
+
+env:
+  NDK_VERSION: 27.1.12297006
 
 jobs:
   # The Android library and the Expo example compiled as an Android release. Nothing is run. iOS
@@ -16,7 +28,7 @@ jobs:
   android:
     name: Android library and example build
     if: github.repository == 'axonpack/axonpdf'
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - name: Checkout repo
         uses: actions/checkout@v4
@@ -46,8 +58,20 @@ jobs:
         run: cargo install --locked cargo-ndk cbindgen
 
       # build-native.sh builds with the ndkVersion of the oldest supported React Native.
+      # actions/cache can't read the runner's $ANDROID_HOME, so the path goes through the env.
+      - name: Locate the Android NDK
+        run: echo "NDK_DIR=$ANDROID_HOME/ndk/$NDK_VERSION" >> "$GITHUB_ENV"
+
+      - name: Cache the Android NDK
+        id: ndk-cache
+        uses: actions/cache@v4
+        with:
+          path: ${{ env.NDK_DIR }}
+          key: android-ndk-${{ env.NDK_VERSION }}
+
       - name: Install the Android NDK
-        run: (yes || true) | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "ndk;27.1.12297006" > /dev/null
+        if: steps.ndk-cache.outputs.cache-hit != 'true'
+        run: (yes || true) | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "ndk;$NDK_VERSION" > /dev/null
 
       - name: Install dependencies
         run: bun install --frozen-lockfile
@@ -73,6 +97,18 @@ jobs:
           npm install --no-audit --no-fund
           npx expo prebuild --platform android
 
+      - name: Setup Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      # The app's own native code for one ABI: the library's .so files for all four are built above.
       - name: Build the example as an Android release
         working-directory: packages/react-native/example/android
+        env:
+          ORG_GRADLE_PROJECT_reactNativeArchitectures: x86_64
         run: ./gradlew assembleRelease
