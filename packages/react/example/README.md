@@ -13,7 +13,7 @@ The invoice has text, an image (`public/logo.png`), a table and page numbers.
 From the repo root, build the engine and the packages first:
 
 ```sh
-source <emsdk>/emsdk_env.sh   # see the root README
+source <emsdk>/emsdk_env.sh   # see the root CONTRIBUTING.md
 bun install
 bun run build:wasm
 bun run build

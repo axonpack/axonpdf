@@ -4,7 +4,7 @@
 
 **Create PDF files with React components, in Node, the browser, Web Workers and React Native.**
 
-**[Documentation](https://axonpack.dev/docs/axonpdf/react/)** · [Getting started](https://axonpack.dev/docs/axonpdf/getting-started/) · [Reference](https://axonpack.dev/docs/axonpdf/react/reference/) · [Web Worker](https://axonpack.dev/docs/axonpdf/react/web-worker/)
+**[Documentation](https://axonpack.dev/docs/axonpdf/react/)** · [Getting started](https://axonpack.dev/docs/axonpdf/getting-started/) · [Components](https://axonpack.dev/docs/axonpdf/react/components/) · [Styling](https://axonpack.dev/docs/axonpdf/react/styling/) · [Fonts](https://axonpack.dev/docs/axonpdf/react/fonts/) · [Rendering](https://axonpack.dev/docs/axonpdf/react/rendering/) · [Reference](https://axonpack.dev/docs/axonpdf/react/reference/) · [Migrate from react-pdf](https://axonpack.dev/docs/axonpdf/migrate-from-react-pdf/)
 
 [![npm version](https://img.shields.io/npm/v/@axonpdf/react.svg)](https://www.npmjs.com/package/@axonpdf/react)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://github.com/axonpack/axonpdf/blob/main/LICENSE)
@@ -130,44 +130,18 @@ prebuilt worker from `public/`, fonts, and what props can hold.
 
 ## Benchmarks
 
-A shipping ledger with one `<Page>` per section, rendered in Chrome on an Apple M4 on 2026-11-23,
-each engine in a Web Worker. Each cell is the time to the finished PDF and the worker's peak heap.
+Measured at 0.0.1, in Chrome on an Apple M4 on 2026-11-23, each engine in a Web Worker, on a
+shipping ledger with one `<Page>` per section. The time is to the finished PDF.
 
-| Pages | axonpdf 0.0.1 | react-pdf 4.9.0 |
+| Pages | axonpdf | react-pdf 4.9.0 |
 | --- | --- | --- |
-| 100 | 0.90 s, 11.6 MB | 2.8 s, 192.5 MB |
-| 500 | 4.1 s, 55.9 MB | 45.8 s, 2230 MB |
-| 2000 | 15.9 s, 141.6 MB | no PDF after 10 min |
+| 500 | 4.1 s, 55.9 MB peak heap | 45.8 s, 2230 MB peak heap |
+| 2000 | 15.9 s, 141.6 MB peak heap | no PDF after 10 min |
 
-With the whole ledger in one `<Page>` that wraps onto every page:
-
-| Pages | axonpdf 0.0.1 | react-pdf 4.9.0 |
-| --- | --- | --- |
-| 100 | 0.86 s | 32.8 s, 560.1 MB |
-| 500 | 3.9 s, 39.2 MB | no PDF after 10 min |
-
-axonpdf's 100-page flowing render finished before the first heap sample. The
-[benchmarks page](https://axonpack.dev/docs/axonpdf/benchmarks/) has the method and the Node runs,
-every run is in [bench/RESULTS.md](https://github.com/axonpack/axonpdf/blob/main/bench/RESULTS.md),
-and you can run the browser benchmark yourself at [axonpdf-demo.axonpack.dev](https://axonpdf-demo.axonpack.dev/).
-Its source is [bench/live](https://github.com/axonpack/axonpdf/tree/main/bench/live).
-
-Coming from react-pdf 4.9.0? The [migration guide](https://axonpack.dev/docs/axonpdf/migrate-from-react-pdf/) shows the one import to change, or the npm alias that changes nothing in your code.
-
-## Documentation
-
-| Page | What it covers |
-| --- | --- |
-| [Migrate from react-pdf](https://axonpack.dev/docs/axonpdf/migrate-from-react-pdf/) | Changing one import or adding an npm alias |
-| [Components](https://axonpack.dev/docs/axonpdf/react/components/) | Document, Page, View, Text, Link, Image, Canvas, SVG |
-| [Styling](https://axonpack.dev/docs/axonpdf/react/styling/) | Units, flexbox, borders, text, media queries |
-| [Fonts](https://axonpack.dev/docs/axonpdf/react/fonts/) | Registering fonts, weights, hyphenation, emoji |
-| [Rendering](https://axonpack.dev/docs/axonpdf/react/rendering/) | Files, streams and buffers in Node; viewer, link and hooks in the browser |
-| [Long documents](https://axonpack.dev/docs/axonpdf/react/long-documents/) | `<Rows>`, generators and memory |
-| [axonpdf extras](https://axonpack.dev/docs/axonpdf/react/extras/) | `PageNumber`, `PageCount`, tables, header and footer bands |
-| [Security and archiving](https://axonpack.dev/docs/axonpdf/react/security-and-archiving/) | Passwords, PDF/A, form fields |
-| [Profiling](https://axonpack.dev/docs/axonpdf/react/profiling/) | Where a slow render spends its time |
-| [Reference](https://axonpack.dev/docs/axonpdf/react/reference/) | Every export, prop, style key and error ([REFERENCE.md](REFERENCE.md) here) |
+The [benchmarks page](https://axonpack.dev/docs/axonpdf/benchmarks/) has the method, the 100-page
+and flowing-page runs and the Node runs. Every run is in
+[bench/RESULTS.md](https://github.com/axonpack/axonpdf/blob/main/bench/RESULTS.md), and you can run
+the browser benchmark yourself at [axonpdf-demo.axonpack.dev](https://axonpdf-demo.axonpack.dev/).
 
 ## License
 

@@ -11,7 +11,7 @@ From the repo root, build the engine for phones and the packages first:
 
 ```sh
 bun install
-bun run build:native   # needs the Rust targets, cargo-ndk and cbindgen (root README)
+bun run build:native   # needs the Rust targets, llvm-tools, cargo-ndk and cbindgen (root CONTRIBUTING.md)
 bun run build
 d="$PWD/dist-tarballs"; mkdir -p "$d"; for p in core react react-native; do (cd packages/$p && bun pm pack --filename "$d/axonpdf-$p.tgz"); done
 ```
