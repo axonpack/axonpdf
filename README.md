@@ -99,14 +99,16 @@ PDF viewer component or a share sheet.
 [Rendering](https://axonpack.dev/docs/axonpdf/react/rendering/) has every option and return type,
 streaming from a server, and updating a document after it has rendered.
 
-## What it does
+## Features
 
 - [Components](https://axonpack.dev/docs/axonpdf/react/components/) for pages, text, links, images, SVG, canvas and form fields, styled with [flexbox and CSS-like styles](https://axonpack.dev/docs/axonpdf/react/styling/).
 - [Streams and files](https://axonpack.dev/docs/axonpdf/react/rendering/) that get each page as soon as it is laid out.
 - [Long documents](https://axonpack.dev/docs/axonpdf/react/long-documents/) with `<Rows>`, which reads an array or an async iterable such as a database cursor in batches.
 - [Page numbers, tables and page bands](https://axonpack.dev/docs/axonpdf/react/extras/): `PageNumber`, `PageCount`, tables with a repeating header, and a header and footer on every page.
 - [Rendering in a Web Worker](https://axonpack.dev/docs/axonpdf/react/web-worker/), so the page stays responsive.
-- [Passwords, PDF/A and forms](https://axonpack.dev/docs/axonpdf/react/security-and-archiving/), and a [profiler](https://axonpack.dev/docs/axonpdf/react/profiling/) for slow renders.
+- [React Native and Expo](https://axonpack.dev/docs/axonpdf/react-native/): the same components, rendered by the engine compiled for iOS and Android.
+- [Passwords, PDF/A and forms](https://axonpack.dev/docs/axonpdf/react/security-and-archiving/) for protected and archival documents.
+- A [profiler](https://axonpack.dev/docs/axonpdf/react/profiling/) for slow renders.
 
 ## Benchmarks
 
