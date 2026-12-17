@@ -7,7 +7,6 @@
 **[Documentation](https://axonpack.dev/docs/axonpdf/)** · [Getting started](https://axonpack.dev/docs/axonpdf/getting-started/) · [Reference](https://axonpack.dev/docs/axonpdf/react/reference/) · [Benchmarks](https://axonpack.dev/docs/axonpdf/benchmarks/)
 
 [![CI](https://github.com/axonpack/axonpdf/actions/workflows/ci.yml/badge.svg)](https://github.com/axonpack/axonpdf/actions/workflows/ci.yml)
-[![ci-android](https://github.com/axonpack/axonpdf/actions/workflows/ci-android.yml/badge.svg)](https://github.com/axonpack/axonpdf/actions/workflows/ci-android.yml)
 [![npm version](https://img.shields.io/npm/v/@axonpdf/react.svg)](https://www.npmjs.com/package/@axonpdf/react)
 [![npm version](https://img.shields.io/npm/v/@axonpdf/react-native.svg)](https://www.npmjs.com/package/@axonpdf/react-native)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
