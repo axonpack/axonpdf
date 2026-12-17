@@ -26,7 +26,7 @@ concurrency:
 
 # The Xcode every macOS job uses, so a runner image update can't change the compiler.
 env:
-  XCODE_VERSION: "26.6"
+  XCODE_VERSION: "26.3"
 
 jobs:
   plan:
@@ -72,7 +72,7 @@ jobs:
     name: Build the phone libraries
     needs: plan
     if: (needs.plan.outputs.pending == 'true' && (github.event_name == 'push' || needs.plan.outputs.channel == 'canary')) || (needs.plan.outputs.pending == 'false' && needs.plan.outputs.channel == 'stable')
-    runs-on: macos-26
+    runs-on: macos-15
     permissions:
       contents: read
     steps:
