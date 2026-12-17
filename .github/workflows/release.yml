@@ -119,7 +119,8 @@ jobs:
   canary:
     name: Canary Release
     needs: [plan, native]
-    if: needs.plan.outputs.pending == 'true' && (github.event_name == 'push' || needs.plan.outputs.channel == 'canary')
+    # Runs even when native failed or never got a runner: only @axonpdf/react-native waits for it.
+    if: ${{ !cancelled() && needs.plan.outputs.pending == 'true' && (github.event_name == 'push' || needs.plan.outputs.channel == 'canary') }}
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -171,6 +172,7 @@ jobs:
         run: bun run build:wasm
 
       - name: Download the phone libraries
+        if: needs.native.result == 'success'
         uses: actions/download-artifact@v4
         with:
           name: react-native-native
@@ -181,6 +183,7 @@ jobs:
 
       # A package without the engine would install fine and fail on the first render.
       - name: Check the phone libraries are in @axonpdf/react-native
+        if: needs.native.result == 'success'
         working-directory: packages/react-native
         run: |
           files="$(npm pack --dry-run --json | jq -r '.[0].files[].path')"
@@ -188,6 +191,16 @@ jobs:
             android/jniLibs/{arm64-v8a,armeabi-v7a,x86,x86_64}/libaxonpdf_ffi.so; do
             grep -qx "$f" <<< "$files" || { echo "missing from @axonpdf/react-native: $f"; exit 1; }
           done
+
+      # Without the phone libraries, @axonpdf/react-native is marked private in this checkout only, so
+      # the publish skips it. Its version stays unpublished, and the next run whose native job succeeds
+      # publishes it, since changeset publish publishes every version npm doesn't have yet.
+      - name: Hold back @axonpdf/react-native
+        if: needs.native.result != 'success'
+        working-directory: packages/react-native
+        run: |
+          echo "::warning::The phone libraries didn't build (native: ${{ needs.native.result }}), so @axonpdf/react-native isn't published in this run. Every other package is."
+          jq '.private = true' package.json > package.json.tmp && mv package.json.tmp package.json
 
       - name: Publish canary
         run: bunx changeset publish --tag canary --no-git-tag
@@ -241,7 +254,8 @@ jobs:
   stable:
     name: Stable Release
     needs: [plan, native]
-    if: needs.plan.outputs.pending == 'false' && needs.plan.outputs.channel == 'stable'
+    # Runs even when native failed or never got a runner: only @axonpdf/react-native waits for it.
+    if: ${{ !cancelled() && needs.plan.outputs.pending == 'false' && needs.plan.outputs.channel == 'stable' }}
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -288,6 +302,7 @@ jobs:
         run: bun run build:wasm
 
       - name: Download the phone libraries
+        if: needs.native.result == 'success'
         uses: actions/download-artifact@v4
         with:
           name: react-native-native
@@ -298,6 +313,7 @@ jobs:
 
       # A package without the engine would install fine and fail on the first render.
       - name: Check the phone libraries are in @axonpdf/react-native
+        if: needs.native.result == 'success'
         working-directory: packages/react-native
         run: |
           files="$(npm pack --dry-run --json | jq -r '.[0].files[].path')"
@@ -305,6 +321,16 @@ jobs:
             android/jniLibs/{arm64-v8a,armeabi-v7a,x86,x86_64}/libaxonpdf_ffi.so; do
             grep -qx "$f" <<< "$files" || { echo "missing from @axonpdf/react-native: $f"; exit 1; }
           done
+
+      # Without the phone libraries, @axonpdf/react-native is marked private in this checkout only, so
+      # the publish skips it. Its version stays unpublished, and the next run whose native job succeeds
+      # publishes it, since changeset publish publishes every version npm doesn't have yet.
+      - name: Hold back @axonpdf/react-native
+        if: needs.native.result != 'success'
+        working-directory: packages/react-native
+        run: |
+          echo "::warning::The phone libraries didn't build (native: ${{ needs.native.result }}), so @axonpdf/react-native isn't published in this run. Every other package is."
+          jq '.private = true' package.json > package.json.tmp && mv package.json.tmp package.json
 
       # Not a bare `changeset publish`: its tags are annotated, which needs a git identity the runner
       # doesn't have, and it drops the failure without a word. The action sets one, pushes the tags
