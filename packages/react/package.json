@@ -1,6 +1,6 @@
 {
   "name": "@axonpdf/react",
-  "version": "0.0.6",
+  "version": "0.0.7",
   "description": "Create PDF files with React, in Node, the browser and React Native",
   "homepage": "https://axonpack.dev/docs/axonpdf/react/",
   "bugs": {
