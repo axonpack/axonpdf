@@ -12,3 +12,9 @@ packages/core/wasm/axonpdf.wasm
 # Local runs: reference renders, diffs and private test documents, never committed
 local/
 .npmrc.token
+# Native builds of crates/ffi (packages/react-native/scripts/build-native.sh)
+packages/react-native/ios/Axonpdf.xcframework/
+packages/react-native/android/jniLibs/
+packages/react-native/cpp/axonpdf.h
+# Local package tarballs
+dist-tarballs/

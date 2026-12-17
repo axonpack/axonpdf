@@ -1,3 +1,4 @@
+import { platform } from "../platform.js";
 import { fetchBytes } from "./fetch-bytes.js";
 
 const cache = new Map<string, Promise<Uint8Array>>();
@@ -6,6 +7,7 @@ const cache = new Map<string, Promise<Uint8Array>>();
 export async function imageBytes(source: unknown, useCache = true): Promise<Uint8Array> {
   if (typeof source === "function") return imageBytes(await source(), useCache);
   if (source instanceof Promise) return imageBytes(await source, useCache);
+  if (typeof source === "number" && platform.asset) return fetchBytes(source);
   if (typeof source === "string") {
     if (!useCache) return fetchBytes(source);
     let bytes = cache.get(source);

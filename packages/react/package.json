@@ -1,7 +1,7 @@
 {
   "name": "@axonpdf/react",
   "version": "0.0.6",
-  "description": "Create PDF files with React, in Node and in the browser",
+  "description": "Create PDF files with React, in Node, the browser and React Native",
   "homepage": "https://axonpack.dev/docs/axonpdf/react/",
   "bugs": {
     "url": "https://github.com/axonpack/axonpdf/issues"
@@ -24,8 +24,19 @@
     "./build/index.node.js": "./build/index.browser.js"
   },
   "types": "build/index.node.d.ts",
+  "react-native": "build/index.native.js",
+  "imports": {
+    "#engine": {
+      "react-native": "./build/render/engine.native.js",
+      "default": "./build/render/engine.js"
+    }
+  },
   "exports": {
     ".": {
+      "react-native": {
+        "types": "./build/index.native.d.ts",
+        "default": "./build/index.native.js"
+      },
       "types": "./build/index.node.d.ts",
       "browser": "./build/index.browser.js",
       "worker": "./build/index.browser.js",

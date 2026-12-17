@@ -1,0 +1,9 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+  <application>
+    <!-- Created at app start, before any JavaScript runs: it keeps the app's Context for AxonpdfAssets. -->
+    <provider
+      android:name="dev.axonpack.axonpdf.AxonpdfAssets"
+      android:authorities="${applicationId}.axonpdf-assets"
+      android:exported="false" />
+  </application>
+</manifest>

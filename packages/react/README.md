@@ -2,7 +2,7 @@
 
 # @axonpdf/react
 
-**Create PDF files with React components, in Node, the browser and Web Workers.**
+**Create PDF files with React components, in Node, the browser, Web Workers and React Native.**
 
 **[Documentation](https://axonpack.dev/docs/axonpdf/react/)** · [Getting started](https://axonpack.dev/docs/axonpdf/getting-started/) · [Reference](https://axonpack.dev/docs/axonpdf/react/reference/) · [Web Worker](https://axonpack.dev/docs/axonpdf/react/web-worker/)
 
@@ -80,6 +80,27 @@ export function DownloadButton() {
 streaming from a server, and updating a document after it has rendered.
 
 [`packages/react/example`](https://github.com/axonpack/axonpdf/tree/main/packages/react/example) in the repository renders in Node and in the browser.
+
+## In React Native and Expo
+
+Install [`@axonpdf/react-native`](https://axonpack.dev/docs/axonpdf/react-native/) and import
+from it. It has everything this package has in React Native, and renders with the engine compiled
+for the phone, with no WebAssembly. It needs a development build, not Expo Go.
+
+```sh
+npx expo install @axonpdf/react-native
+npx expo prebuild
+```
+
+```tsx
+import { renderToFile } from "@axonpdf/react-native";
+import { File, Paths } from "expo-file-system";
+
+await renderToFile(<Invoice />, new File(Paths.document, "invoice.pdf").uri);
+```
+
+`renderToFile`, `renderToBuffer` and `pdf(<Invoice />).toBuffer()` work there; `toBuffer` gives
+a `Uint8Array`. Fonts and images can be `require()`d files.
 
 ## In a Web Worker
 

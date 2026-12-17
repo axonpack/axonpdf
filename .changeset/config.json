@@ -2,7 +2,7 @@
   "$schema": "https://unpkg.com/@changesets/config@4.0.1/schema.json",
   "changelog": "@changesets/changelog-git",
   "commit": false,
-  "fixed": [["@axonpdf/core", "@axonpdf/react"]],
+  "fixed": [["@axonpdf/core", "@axonpdf/react", "@axonpdf/react-native"]],
   "linked": [],
   "access": "public",
   "baseBranch": "main",
