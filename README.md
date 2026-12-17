@@ -126,24 +126,13 @@ The [benchmarks page](https://axonpack.dev/docs/axonpdf/benchmarks/) has the met
 and flowing-page runs and the Node runs. Every run is in [bench/RESULTS.md](bench/RESULTS.md), and
 you can run the browser benchmark yourself at [axonpdf-demo.axonpack.dev](https://axonpdf-demo.axonpack.dev/).
 
-## Documentation
-
-| Page | What it covers |
-| --- | --- |
-| [Getting started](https://axonpack.dev/docs/axonpdf/getting-started/) | Install, a first document, Node and the browser |
-| [Migrate from react-pdf](https://axonpack.dev/docs/axonpdf/migrate-from-react-pdf/) | Changing one import or adding an npm alias |
-| [@axonpdf/react](https://axonpack.dev/docs/axonpdf/react/) | Components, styles, fonts, rendering, Web Workers |
-| [Reference](https://axonpack.dev/docs/axonpdf/react/reference/) | Every export, prop, style key and error |
-| [@axonpdf/react-native](https://axonpack.dev/docs/axonpdf/react-native/) | Rendering on the phone, in React Native and Expo apps |
-| [@axonpdf/core](https://axonpack.dev/docs/axonpdf/core/) | The engine on its own, for bindings to other frameworks |
-
 ## Packages
 
-| Package | What it is |
-| --- | --- |
-| [`@axonpdf/react`](packages/react) | The components and render functions, for Node and the browser. Most apps need only this. |
-| [`@axonpdf/react-native`](packages/react-native) | `@axonpdf/react` for React Native and Expo apps, rendered by the engine on iOS and Android as a C++ TurboModule. Apps install only this package. |
-| [`@axonpdf/core`](packages/core) | The engine as WebAssembly, for Node, browsers and Workers. |
+| Package | What it is | Runs on |
+| --- | --- | --- |
+| [`@axonpdf/react`](packages/react) ([docs](https://axonpack.dev/docs/axonpdf/react/)) | The components and render functions. Most web and Node apps need only this. | Node, browsers, Web Workers |
+| [`@axonpdf/react-native`](packages/react-native) ([docs](https://axonpack.dev/docs/axonpdf/react-native/)) | `@axonpdf/react` for React Native and Expo, rendered by the engine on the phone as a C++ TurboModule. Apps install only this package. | iOS and Android, in development builds |
+| [`@axonpdf/core`](packages/core) ([docs](https://axonpack.dev/docs/axonpdf/core/)) | The engine as WebAssembly, for bindings to other frameworks. | Node, browsers, Workers |
 
 `packages/font`, `packages/stylesheet` and `packages/types` are internal and aren't published.
 `@axonpdf/react` builds in the parts it uses.
