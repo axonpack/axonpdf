@@ -3,8 +3,8 @@
 #   ios/Axonpdf.xcframework            device arm64, simulator arm64 + x86_64 (static)
 #   android/jniLibs/<abi>/             libaxonpdf_ffi.so for arm64-v8a, armeabi-v7a, x86, x86_64
 #   cpp/axonpdf.h                      the C header, from cbindgen
-# Needs the Rust targets, cargo-ndk and cbindgen (README, Development setup), Xcode for iOS and
-# ANDROID_NDK_HOME (or an NDK in the Android SDK) for Android. `ios` or `android` builds one.
+# Needs the Rust targets, llvm-tools (iOS), cargo-ndk and cbindgen (README, Development setup), Xcode
+# for iOS and ANDROID_NDK_HOME (or an NDK in the Android SDK) for Android. `ios` or `android` builds one.
 #
 # Only the axonpdf_* functions are exported. The engine links its own Yoga, and React Native
 # links another, so everything else stays private to the library.
@@ -43,6 +43,10 @@ if [ "$which" = all ] || [ "$which" = ios ]; then
   export IPHONEOS_DEPLOYMENT_TARGET=15.1
   # Xcode's own tools, whatever else (emsdk, Homebrew) is first on PATH.
   nm="$(xcrun -f nm)"
+  # Rust's prebuilt std carries LLVM bitcode newer than Xcode's toolchain can read, and some ld -r
+  # versions keep it. It's removed so the library is plain machine code for every Xcode.
+  objcopy="$(rustc --print sysroot)/lib/rustlib/$(rustc -vV | sed -n 's/^host: //p')/bin/llvm-objcopy"
+  [ -x "$objcopy" ] || { echo "no llvm-objcopy at $objcopy: rustup component add llvm-tools" >&2; exit 1; }
   work="$target/react-native-ios"
   rm -rf "$work" "$pkg/ios/Axonpdf.xcframework"
   mkdir -p "$work"
@@ -53,6 +57,7 @@ if [ "$which" = all ] || [ "$which" = ios ]; then
     xcrun ld -r -arch "$2" -platform_version "$3" "$IPHONEOS_DEPLOYMENT_TARGET" "$IPHONEOS_DEPLOYMENT_TARGET" \
       -exported_symbol '_axonpdf_*' \
       -force_load "$target/$1/release/libaxonpdf_ffi.a" -o "$work/$1.o"
+    "$objcopy" --remove-section=__LLVM,__bitcode --remove-section=__LLVM,__cmdline "$work/$1.o"
     xcrun libtool -static -o "$4" "$work/$1.o"
     check_exports "$4"
   }

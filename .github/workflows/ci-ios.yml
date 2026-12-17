@@ -34,6 +34,7 @@ jobs:
         uses: dtolnay/rust-toolchain@1.95.0
         with:
           targets: wasm32-unknown-emscripten,aarch64-apple-ios,aarch64-apple-ios-sim,x86_64-apple-ios
+          components: llvm-tools
 
       # build-wasm.sh needs exactly this Emscripten version.
       - name: Setup Emscripten
