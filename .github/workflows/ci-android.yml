@@ -4,6 +4,15 @@ name: ci-android
 on:
   pull_request:
     types: [opened, synchronize, reopened, labeled]
+    # Only changes that reach the phone build.
+    paths:
+      - packages/react-native/**
+      - packages/react/src/**
+      - packages/core/**
+      - crates/**
+      - Cargo.toml
+      - Cargo.lock
+      - .github/workflows/ci-android.yml
   workflow_dispatch:
 
 concurrency:

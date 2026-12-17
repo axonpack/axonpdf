@@ -3,7 +3,16 @@ name: ci-ios
 
 on:
   pull_request:
-    types: [opened, synchronize, reopened, labeled]
+    types: [opened, synchronize, reopened, labeled, ready_for_review]
+    # Only changes that reach the phone build.
+    paths:
+      - packages/react-native/**
+      - packages/react/src/**
+      - packages/core/**
+      - crates/**
+      - Cargo.toml
+      - Cargo.lock
+      - .github/workflows/ci-ios.yml
   workflow_dispatch:
 
 concurrency:
@@ -18,7 +27,8 @@ jobs:
   # The iOS library and the Expo example compiled for the simulator. Nothing is run.
   ios:
     name: iOS library and example build
-    if: github.repository == 'axonpack/axonpdf'
+    # A draft PR waits until it's marked ready.
+    if: github.repository == 'axonpack/axonpdf' && !github.event.pull_request.draft
     runs-on: macos-26
     steps:
       - name: Checkout repo
