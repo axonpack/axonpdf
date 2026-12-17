@@ -83,9 +83,10 @@ jobs:
           npm install --no-audit --no-fund
           npx expo prebuild --platform ios
 
+      # The runner is Apple silicon, so only the arm64 simulator slice is built.
       - name: Build the example for the iOS simulator
         working-directory: packages/react-native/example/ios
         run: |
           xcodebuild -workspace axonpdfexample.xcworkspace -scheme axonpdfexample \
             -configuration Release -sdk iphonesimulator -destination "generic/platform=iOS Simulator" \
-            CODE_SIGNING_ALLOWED=NO build
+            ARCHS=arm64 ONLY_ACTIVE_ARCH=YES CODE_SIGNING_ALLOWED=NO build
