@@ -1,6 +1,6 @@
 {
   "name": "@axonpdf/react-native",
-  "version": "0.0.6",
+  "version": "0.0.7",
   "description": "Create PDF files with React components on iOS and Android, in React Native and Expo apps",
   "homepage": "https://axonpack.dev/docs/axonpdf/react-native/",
   "bugs": {
