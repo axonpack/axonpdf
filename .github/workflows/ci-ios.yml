@@ -10,15 +10,22 @@ concurrency:
   group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 
+# The Xcode every macOS job uses, so a runner image update can't change the compiler.
+env:
+  XCODE_VERSION: "26.6"
+
 jobs:
   # The iOS library and the Expo example compiled for the simulator. Nothing is run.
   ios:
     name: iOS library and example build
     if: github.repository == 'axonpack/axonpdf'
-    runs-on: macos-latest
+    runs-on: macos-26
     steps:
       - name: Checkout repo
         uses: actions/checkout@v4
+
+      - name: Select Xcode
+        run: sudo xcode-select --switch "/Applications/Xcode_${XCODE_VERSION}.app"
 
       - name: Setup bun
         uses: oven-sh/setup-bun@v2
