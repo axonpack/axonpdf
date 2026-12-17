@@ -1,5 +1,13 @@
 # @axonpdf/react-native
 
+## 0.0.8
+
+### Patch Changes
+
+- 07b961d: - The README lists the oldest iOS and Android versions the package runs on: iOS 15.1 and Android 7.0 (API 24).
+- @axonpdf/core@0.0.8
+  - @axonpdf/react@0.0.8
+
 ## 0.0.7
 
 ### Patch Changes

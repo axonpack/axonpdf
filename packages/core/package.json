@@ -1,6 +1,6 @@
 {
   "name": "@axonpdf/core",
-  "version": "0.0.7",
+  "version": "0.0.8",
   "description": "The axonpdf engine as WebAssembly, for Node, browsers and Workers",
   "homepage": "https://axonpack.dev/docs/axonpdf/core/",
   "bugs": {
