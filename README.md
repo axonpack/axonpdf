@@ -137,6 +137,9 @@ you can run the browser benchmark yourself at [axonpdf-demo.axonpack.dev](https:
 `packages/font`, `packages/stylesheet` and `packages/types` are internal and aren't published.
 `@axonpdf/react` builds in the parts it uses.
 
+The engine is written in Rust and uses Yoga for flexbox. It is compiled to WebAssembly for Node and
+browsers, and to native code for iOS and Android.
+
 ## Development setup
 
 These steps are for macOS and Linux.
