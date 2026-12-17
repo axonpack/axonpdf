@@ -6,15 +6,20 @@
 
 **[Documentation](https://axonpack.dev/docs/axonpdf/)** · [Getting started](https://axonpack.dev/docs/axonpdf/getting-started/) · [Reference](https://axonpack.dev/docs/axonpdf/react/reference/) · [Benchmarks](https://axonpack.dev/docs/axonpdf/benchmarks/)
 
+[![CI](https://github.com/axonpack/axonpdf/actions/workflows/ci.yml/badge.svg)](https://github.com/axonpack/axonpdf/actions/workflows/ci.yml)
+[![ci-android](https://github.com/axonpack/axonpdf/actions/workflows/ci-android.yml/badge.svg)](https://github.com/axonpack/axonpdf/actions/workflows/ci-android.yml)
 [![npm version](https://img.shields.io/npm/v/@axonpdf/react.svg)](https://www.npmjs.com/package/@axonpdf/react)
+[![npm version](https://img.shields.io/npm/v/@axonpdf/react-native.svg)](https://www.npmjs.com/package/@axonpdf/react-native)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
 </div>
 
-axonpdf's engine is written in Rust, uses Yoga for flexbox, and is compiled to WebAssembly, and
-to native code for iOS and Android. It
-writes each page as soon as it is finished, so documents of thousands of pages render in little memory. The
-packages are at an early 0.0.x version, so expect changes.
+axonpdf turns React components into PDF files. It runs in Node, in browsers and Web Workers, and in
+React Native and Expo apps on iOS and Android. The packages are at an early 0.0.x version, so expect
+changes.
+
+It writes each page as soon as it is finished, so documents of thousands of pages render in little
+memory.
 
 ## Install
 
