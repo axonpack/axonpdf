@@ -4,7 +4,7 @@
 
 **Create PDF files with React components, in Node, the browser, Web Workers and React Native.**
 
-**[Documentation](https://axonpack.dev/docs/axonpdf/react/)** · [Getting started](https://axonpack.dev/docs/axonpdf/getting-started/) · [Reference](https://axonpack.dev/docs/axonpdf/react/reference/) · [Web Worker](https://axonpack.dev/docs/axonpdf/react/web-worker/)
+**[Documentation](https://axonpack.dev/docs/axonpdf/react/)** · [Getting started](https://axonpack.dev/docs/axonpdf/getting-started/) · [Components](https://axonpack.dev/docs/axonpdf/react/components/) · [Styling](https://axonpack.dev/docs/axonpdf/react/styling/) · [Fonts](https://axonpack.dev/docs/axonpdf/react/fonts/) · [Rendering](https://axonpack.dev/docs/axonpdf/react/rendering/) · [Reference](https://axonpack.dev/docs/axonpdf/react/reference/) · [Migrate from react-pdf](https://axonpack.dev/docs/axonpdf/migrate-from-react-pdf/)
 
 [![npm version](https://img.shields.io/npm/v/@axonpdf/react.svg)](https://www.npmjs.com/package/@axonpdf/react)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://github.com/axonpack/axonpdf/blob/main/LICENSE)
