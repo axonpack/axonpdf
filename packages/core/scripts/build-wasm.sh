@@ -8,7 +8,7 @@ root="$(cd "$(dirname "$0")/../../.." && pwd)"
 out="$root/packages/core/wasm"
 
 if ! command -v emcc >/dev/null; then
-  echo "emcc not found: run 'source <emsdk>/emsdk_env.sh' first (README, Development setup)" >&2
+  echo "emcc not found: run 'source <emsdk>/emsdk_env.sh' first (CONTRIBUTING.md, Development setup)" >&2
   exit 1
 fi
 if ! emcc --version | head -1 | grep -q " $EMSCRIPTEN_VERSION "; then
