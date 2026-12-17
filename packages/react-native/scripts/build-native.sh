@@ -3,7 +3,7 @@
 #   ios/Axonpdf.xcframework            device arm64, simulator arm64 + x86_64 (static)
 #   android/jniLibs/<abi>/             libaxonpdf_ffi.so for arm64-v8a, armeabi-v7a, x86, x86_64
 #   cpp/axonpdf.h                      the C header, from cbindgen
-# Needs the Rust targets, llvm-tools (iOS), cargo-ndk and cbindgen (README, Development setup), Xcode
+# Needs the Rust targets, llvm-tools (iOS), cargo-ndk and cbindgen (CONTRIBUTING.md, Development setup), Xcode
 # for iOS and ANDROID_NDK_HOME (or an NDK in the Android SDK) for Android. `ios` or `android` builds one.
 #
 # Only the axonpdf_* functions are exported. The engine links its own Yoga, and React Native
