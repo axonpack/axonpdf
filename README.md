@@ -23,9 +23,15 @@ memory.
 
 ## Install
 
-```sh
-npm install @axonpdf/react react
-```
+| Where it runs | Command |
+| --- | --- |
+| Node, browsers and Web Workers | `npm install @axonpdf/react react` |
+| React Native and Expo (iOS and Android) | `npx expo install @axonpdf/react-native` |
+| The engine on its own | `npm install @axonpdf/core` |
+
+`@axonpdf/react-native` is the only package a React Native app installs. It needs the New
+Architecture and a development build, so it doesn't run in Expo Go. Run `npx expo prebuild` after
+installing.
 
 ## Example
 
@@ -42,6 +48,15 @@ const Report = () => (
 );
 
 await renderToFile(<Report />, "report.pdf");
+```
+
+In a React Native or Expo app, import from `@axonpdf/react-native` instead. Nothing else changes:
+
+```tsx
+import { renderToFile } from "@axonpdf/react-native";
+import { File, Paths } from "expo-file-system";
+
+await renderToFile(<Report />, new File(Paths.document, "report.pdf").uri);
 ```
 
 ## Getting the PDF
