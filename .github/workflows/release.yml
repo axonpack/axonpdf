@@ -87,7 +87,7 @@ jobs:
 
       # build-native.sh builds with the ndkVersion of the oldest supported React Native.
       - name: Install the Android NDK
-        run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "ndk;27.1.12297006" > /dev/null
+        run: (yes || true) | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "ndk;27.1.12297006" > /dev/null
 
       # The runner's ANDROID_NDK_HOME points at its own newest NDK; unset, the script uses the pinned one.
       - name: Build the phone libraries
