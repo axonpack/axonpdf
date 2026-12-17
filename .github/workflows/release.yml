@@ -24,6 +24,10 @@ concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: false
 
+# The Xcode every macOS job uses, so a runner image update can't change the compiler.
+env:
+  XCODE_VERSION: "26.6"
+
 jobs:
   plan:
     name: Pick the channel
@@ -68,7 +72,7 @@ jobs:
     name: Build the phone libraries
     needs: plan
     if: (needs.plan.outputs.pending == 'true' && (github.event_name == 'push' || needs.plan.outputs.channel == 'canary')) || (needs.plan.outputs.pending == 'false' && needs.plan.outputs.channel == 'stable')
-    runs-on: macos-latest
+    runs-on: macos-26
     permissions:
       contents: read
     steps:
@@ -77,10 +81,14 @@ jobs:
         with:
           ref: main
 
+      - name: Select Xcode
+        run: sudo xcode-select --switch "/Applications/Xcode_${XCODE_VERSION}.app"
+
       - name: Setup Rust
         uses: dtolnay/rust-toolchain@1.95.0
         with:
           targets: aarch64-apple-ios,aarch64-apple-ios-sim,x86_64-apple-ios,aarch64-linux-android,armv7-linux-androideabi,i686-linux-android,x86_64-linux-android
+          components: llvm-tools
 
       - name: Install cargo-ndk and cbindgen
         run: cargo install --locked cargo-ndk cbindgen

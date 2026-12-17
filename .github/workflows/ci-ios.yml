@@ -3,22 +3,39 @@ name: ci-ios
 
 on:
   pull_request:
-    types: [opened, synchronize, reopened, labeled]
+    types: [opened, synchronize, reopened, labeled, ready_for_review]
+    # Only changes that reach the phone build.
+    paths:
+      - packages/react-native/**
+      - packages/react/src/**
+      - packages/core/**
+      - crates/**
+      - Cargo.toml
+      - Cargo.lock
+      - .github/workflows/ci-ios.yml
   workflow_dispatch:
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 
+# The Xcode every macOS job uses, so a runner image update can't change the compiler.
+env:
+  XCODE_VERSION: "26.6"
+
 jobs:
   # The iOS library and the Expo example compiled for the simulator. Nothing is run.
   ios:
     name: iOS library and example build
-    if: github.repository == 'axonpack/axonpdf'
-    runs-on: macos-latest
+    # A draft PR waits until it's marked ready.
+    if: github.repository == 'axonpack/axonpdf' && !github.event.pull_request.draft
+    runs-on: macos-26
     steps:
       - name: Checkout repo
         uses: actions/checkout@v4
+
+      - name: Select Xcode
+        run: sudo xcode-select --switch "/Applications/Xcode_${XCODE_VERSION}.app"
 
       - name: Setup bun
         uses: oven-sh/setup-bun@v2
@@ -34,6 +51,7 @@ jobs:
         uses: dtolnay/rust-toolchain@1.95.0
         with:
           targets: wasm32-unknown-emscripten,aarch64-apple-ios,aarch64-apple-ios-sim,x86_64-apple-ios
+          components: llvm-tools
 
       # build-wasm.sh needs exactly this Emscripten version.
       - name: Setup Emscripten
@@ -65,9 +83,10 @@ jobs:
           npm install --no-audit --no-fund
           npx expo prebuild --platform ios
 
+      # The runner is Apple silicon, so only the arm64 simulator slice is built.
       - name: Build the example for the iOS simulator
         working-directory: packages/react-native/example/ios
         run: |
           xcodebuild -workspace axonpdfexample.xcworkspace -scheme axonpdfexample \
             -configuration Release -sdk iphonesimulator -destination "generic/platform=iOS Simulator" \
-            CODE_SIGNING_ALLOWED=NO build
+            ARCHS=arm64 ONLY_ACTIVE_ARCH=YES CODE_SIGNING_ALLOWED=NO build
