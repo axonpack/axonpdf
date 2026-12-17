@@ -146,4 +146,4 @@ browsers, and to native code for iOS and Android.
 
 ## License
 
-[MIT](LICENSE)
+[MIT](LICENSE). Third-party code that axonpdf includes, Yoga and the Adobe font metrics, is listed in [NOTICE](NOTICE).
