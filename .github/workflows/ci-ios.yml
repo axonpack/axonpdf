@@ -21,7 +21,7 @@ concurrency:
 
 # The Xcode every macOS job uses, so a runner image update can't change the compiler.
 env:
-  XCODE_VERSION: "26.6"
+  XCODE_VERSION: "26.3"
 
 jobs:
   # The iOS library and the Expo example compiled for the simulator. Nothing is run.
@@ -29,7 +29,7 @@ jobs:
     name: iOS library and example build
     # A draft PR waits until it's marked ready.
     if: github.repository == 'axonpack/axonpdf' && !github.event.pull_request.draft
-    runs-on: macos-26
+    runs-on: macos-15
     steps:
       - name: Checkout repo
         uses: actions/checkout@v4
