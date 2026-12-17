@@ -1,5 +1,11 @@
 # @axonpdf/react
 
+## 0.0.8
+
+### Patch Changes
+
+- @axonpdf/core@0.0.8
+
 ## 0.0.7
 
 ### Patch Changes
