@@ -57,7 +57,7 @@ jobs:
         run: |
           bun run build:wasm
           bun run build
-          for p in core react react-native; do (cd packages/$p && bun pm pack --destination ../../dist-tarballs); done
+          d="$PWD/dist-tarballs"; mkdir -p "$d"; for p in core react react-native; do (cd packages/$p && bun pm pack --filename "$d/axonpdf-$p.tgz"); done
 
       - name: Generate the example's iOS project
         working-directory: packages/react-native/example

@@ -13,7 +13,7 @@ From the repo root, build the engine for phones and the packages first:
 bun install
 bun run build:native   # needs the Rust targets, cargo-ndk and cbindgen (root README)
 bun run build
-for p in core react react-native; do (cd packages/$p && bun pm pack --destination ../../dist-tarballs); done
+d="$PWD/dist-tarballs"; mkdir -p "$d"; for p in core react react-native; do (cd packages/$p && bun pm pack --filename "$d/axonpdf-$p.tgz"); done
 ```
 
 The app installs those tarballs, as an app would install the packages from npm: its
