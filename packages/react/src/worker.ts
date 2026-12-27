@@ -162,7 +162,11 @@ export function usePDFWorker<P>(
 
   useEffect(() => {
     latest.current = worker ? { worker, props } : undefined;
-    if (!worker) return;
+    if (!worker) {
+      // A render still running for the old worker is dropped when it ends.
+      setState((prev) => (prev.loading ? { ...prev, loading: false } : prev));
+      return;
+    }
     setState((prev) => (prev.loading ? prev : { ...prev, loading: true }));
     if (running.current) return;
     running.current = true;

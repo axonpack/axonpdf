@@ -132,6 +132,14 @@ describe("usePDFWorker", () => {
     expect(worker.sent.map((p) => p.label)).toEqual(["Slow", "Newest"]);
   });
 
+  it("stops loading when the worker goes away during a render, and drops that render", async () => {
+    const worker = fakeWorker();
+    const host = mountHost(<Probe worker={worker} props={{ label: "Slow", delay: 30 }} />);
+    host.update(<Probe worker={null as unknown as Worker} props={{ label: "Slow", delay: 30 }} />);
+    await new Promise((resolve) => setTimeout(resolve, 80));
+    expect(states.at(-1)).toMatchObject({ loading: false, url: null });
+  });
+
   it("takes a createPDFWorker, which starts its worker once, on the first render", async () => {
     const worker = fakeWorker();
     const create = vi.fn(() => worker);
