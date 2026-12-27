@@ -108,7 +108,7 @@ The worker file passes your document component to `expose`. React, the layout an
 in the worker:
 
 ```jsx
-// pdf.worker.jsx
+// pdf/pdf.worker.jsx
 import { expose } from "@axonpdf/react/worker";
 import { Report } from "./report";
 
@@ -122,10 +122,21 @@ and copies the engine's `.wasm` file for you:
 import { createPDFWorker, usePDFWorker } from "@axonpdf/react/worker";
 
 const reportWorker = createPDFWorker(
-  () => new Worker(new URL("./pdf.worker.jsx", import.meta.url), { type: "module" }),
+  () => new Worker(new URL("./pdf/pdf.worker.jsx", import.meta.url), { type: "module" }),
 );
 
 const { url, loading } = usePDFWorker(reportWorker, { rows });
+```
+
+Under the Vite dev server, `@vitejs/plugin-react` adds fast refresh code that needs `window`, which a
+worker doesn't have. Keep the worker and the components it imports in one folder, such as
+`src/pdf/`, and leave that folder out of the plugin:
+
+```ts
+// vite.config.ts
+export default defineConfig({
+  plugins: [react({ exclude: [/\/pdf\//, /\/node_modules\//] })],
+});
 ```
 
 The [Web Worker page](https://axonpack.dev/docs/axonpdf/react/web-worker/) covers building a
