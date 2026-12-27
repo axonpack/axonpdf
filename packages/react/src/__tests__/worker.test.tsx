@@ -123,6 +123,15 @@ describe("usePDFWorker", () => {
     expect(states.at(-1)!.url).toBe(fast.url);
   });
 
+  it("renders only the newest props once the running render ends", async () => {
+    const worker = fakeWorker();
+    const host = mountHost(<Probe worker={worker} props={{ label: "Slow", delay: 50 }} />);
+    host.update(<Probe worker={worker} props={{ label: "Skipped" }} />);
+    host.update(<Probe worker={worker} props={{ label: "Newest" }} />);
+    await vi.waitFor(() => expect(states.at(-1)!.url).toMatch(/^blob:/));
+    expect(worker.sent.map((p) => p.label)).toEqual(["Slow", "Newest"]);
+  });
+
   it("takes a createPDFWorker, which starts its worker once, on the first render", async () => {
     const worker = fakeWorker();
     const create = vi.fn(() => worker);

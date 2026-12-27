@@ -76,8 +76,9 @@ export function createPDFWorker<P = unknown>(create: () => Worker): PDFWorker<P>
 
 /**
  * Renders `props` in `worker` (one that called `expose`, or a `createPDFWorker`) and again
- * whenever `props` change. Gives the same `{ loading, blob, url, error }` as `usePDF`. A result
- * for older props is dropped, and old object URLs are revoked. With no `worker` yet, it waits.
+ * whenever `props` change. Gives the same `{ loading, blob, url, error }` as `usePDF`. One render
+ * runs at a time: props that change during it wait, and only the newest are rendered next. Old
+ * object URLs are revoked. With no `worker` yet, it waits.
  */
 export function usePDFWorker<P>(
   worker: Worker | PDFWorker<P> | null | undefined,
@@ -90,33 +91,45 @@ export function usePDFWorker<P>(
     loading: !!worker,
   });
   const url = useRef<string | null>(null);
+  /** What to render next; a new object for every change, unset after unmount. */
+  const latest = useRef<{ worker: Worker | PDFWorker<P>; props: P } | undefined>(undefined);
+  const running = useRef(false);
   // ponytail: props are compared by their JSON, so values JSON can't tell apart (a Date and its
   // ISO string, a Map) don't trigger a render. They must survive `postMessage` anyway.
   const key = JSON.stringify(props);
 
   useEffect(() => {
+    latest.current = worker ? { worker, props } : undefined;
     if (!worker) return;
-    let stale = false;
-    setState((prev) => ({ ...prev, loading: true }));
-    ("render" in worker ? worker.render(props) : renderInWorker(worker, props)).then(
-      (blob) => {
-        if (stale) return;
+    setState((prev) => (prev.loading ? prev : { ...prev, loading: true }));
+    if (running.current) return;
+    running.current = true;
+    (async () => {
+      for (let sent = latest.current; sent; sent = latest.current) {
+        const { worker, props } = sent;
+        let blob: Blob | undefined;
+        let error: unknown;
+        try {
+          blob = await ("render" in worker ? worker.render(props) : renderInWorker(worker, props));
+        } catch (caught) {
+          error = caught;
+        }
+        // Newer props came in while this rendered: render those, drop this.
+        if (latest.current !== sent) continue;
+        running.current = false;
+        if (!blob) return setState((prev) => ({ ...prev, error, loading: false }));
         if (url.current) URL.revokeObjectURL(url.current);
         url.current = URL.createObjectURL(blob);
-        setState({ blob, url: url.current, error: null, loading: false });
-      },
-      (error) => {
-        if (!stale) setState((prev) => ({ ...prev, error, loading: false }));
-      },
-    );
-    return () => {
-      stale = true;
-    };
+        return setState({ blob, url: url.current, error: null, loading: false });
+      }
+      running.current = false;
+    })();
     // eslint-disable-next-line react-hooks/exhaustive-deps -- `key` stands for `props`.
   }, [worker, key]);
 
   useEffect(
     () => () => {
+      latest.current = undefined;
       if (url.current) URL.revokeObjectURL(url.current);
     },
     [],
