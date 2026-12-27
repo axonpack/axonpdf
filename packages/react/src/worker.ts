@@ -43,7 +43,18 @@ export function renderInWorker<P>(worker: Worker, props: P): Promise<Blob> {
       else reject(data.error);
     };
     worker.addEventListener("message", onMessage);
-    worker.postMessage({ id, props } satisfies Request<P>);
+    try {
+      worker.postMessage({ id, props } satisfies Request<P>);
+    } catch (error) {
+      worker.removeEventListener("message", onMessage);
+      const reason = error instanceof Error ? error.message : String(error);
+      reject(
+        new Error(
+          `The worker's props can't be sent to it: ${reason}. Pass plain data (no functions, React elements or class instances).`,
+          { cause: error },
+        ),
+      );
+    }
   });
 }
 

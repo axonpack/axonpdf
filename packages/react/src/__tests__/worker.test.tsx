@@ -134,6 +134,20 @@ describe("expose", () => {
   });
 });
 
+describe("renderInWorker", () => {
+  it("rejects with a clear error when the props can't be sent", async () => {
+    const worker = fakeWorker();
+    worker.postMessage = () => {
+      throw new DOMException("() => {} could not be cloned.", "DataCloneError");
+    };
+    const remove = vi.spyOn(worker, "removeEventListener");
+    await expect(renderInWorker(worker, { label: "x" })).rejects.toThrow(
+      "The worker's props can't be sent to it: () => {} could not be cloned.",
+    );
+    expect(remove).toHaveBeenCalled();
+  });
+});
+
 describe("useWorker", () => {
   it("creates the worker once and terminates it on unmount, revoking the URL", async () => {
     const worker = fakeWorker();
