@@ -170,6 +170,35 @@ describe("renderInWorker", () => {
   });
 });
 
+describe("a worker that fails", () => {
+  it("rejects its render with the worker's error", async () => {
+    const worker = fakeWorker();
+    worker.postMessage = () => {};
+    const rendering = renderInWorker(worker, { label: "x" });
+    worker.dispatchEvent(
+      Object.assign(new Event("error"), {
+        message: "Uncaught ReferenceError: window is not defined",
+      }),
+    );
+    await expect(rendering).rejects.toThrow(
+      "The PDF worker failed: Uncaught ReferenceError: window is not defined",
+    );
+  });
+
+  it("is ended by createPDFWorker, which starts a new one for the next render", async () => {
+    const broken = fakeWorker();
+    broken.postMessage = () => {};
+    const create = vi.fn<() => Worker>().mockReturnValueOnce(broken).mockImplementation(fakeWorker);
+    const shared = createPDFWorker<Props>(create);
+    const first = shared.render({ label: "x" });
+    broken.dispatchEvent(new Event("error"));
+    await expect(first).rejects.toThrow("The PDF worker failed: its script didn't load");
+    expect(broken.terminate).toHaveBeenCalled();
+    expect(await text(await shared.render({ label: "y" }))).toMatch(/^%PDF-/);
+    expect(create).toHaveBeenCalledTimes(2);
+  });
+});
+
 describe("useWorker", () => {
   it("creates the worker once and terminates it on unmount, revoking the URL", async () => {
     const worker = fakeWorker();

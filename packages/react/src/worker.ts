@@ -38,21 +38,37 @@ export function expose<P extends object>(document: (props: P) => ReactElement<Do
 
 let nextId = 0;
 
-/** Asks a Worker that called `expose` to render with `props`, and resolves with the PDF. */
+/**
+ * Asks a Worker that called `expose` to render with `props`, and resolves with the PDF. Rejects if
+ * the worker fails instead, for example when its script doesn't load or throws as it starts.
+ */
 export function renderInWorker<P>(worker: Worker, props: P): Promise<Blob> {
   const id = nextId++;
   return new Promise((resolve, reject) => {
+    const stop = () => {
+      worker.removeEventListener("message", onMessage);
+      worker.removeEventListener("error", onError);
+    };
     const onMessage = ({ data }: MessageEvent<Response>) => {
       if (data.id !== id) return;
-      worker.removeEventListener("message", onMessage);
+      stop();
       if (data.blob) resolve(data.blob);
       else reject(data.error);
     };
+    const onError = (event: Event) => {
+      stop();
+      reject(
+        new Error(
+          `The PDF worker failed: ${(event as ErrorEvent).message || "its script didn't load"}`,
+        ),
+      );
+    };
     worker.addEventListener("message", onMessage);
+    worker.addEventListener("error", onError);
     try {
       worker.postMessage({ id, props } satisfies Request<P>);
     } catch (error) {
-      worker.removeEventListener("message", onMessage);
+      stop();
       const reason = error instanceof Error ? error.message : String(error);
       reject(
         new Error(
@@ -66,12 +82,21 @@ export function renderInWorker<P>(worker: Worker, props: P): Promise<Blob> {
 
 /**
  * Gives a worker that `create` starts on the first render, then shares across every render and
- * component. Call it once, outside components; it never starts on the server.
+ * component. Call it once, outside components; it never starts on the server. A worker that fails
+ * is ended, and the next render starts a new one.
  */
 export function createPDFWorker<P = unknown>(create: () => Worker): PDFWorker<P> {
   // ponytail: the worker lives as long as the page; add a `terminate` when an app needs to free it.
   let worker: Worker | undefined;
-  return { render: (props) => renderInWorker((worker ??= create()), props) };
+  const start = () => {
+    const created = create();
+    created.addEventListener("error", () => {
+      created.terminate();
+      if (worker === created) worker = undefined;
+    });
+    return created;
+  };
+  return { render: (props) => renderInWorker((worker ??= start()), props) };
 }
 
 /**
