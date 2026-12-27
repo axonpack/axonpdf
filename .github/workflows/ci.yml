@@ -81,7 +81,7 @@ jobs:
   # tester can install the branch. Nothing reaches npm, and nothing runs for a PR without the label.
   preview:
     name: Preview build
-    if: github.event_name == 'pull_request' && contains(github.event.pull_request.labels.*.name, 'preview')
+    if: github.repository == 'axonpack/axonpdf' && github.event_name == 'pull_request' && contains(github.event.pull_request.labels.*.name, 'preview')
     needs: check
     runs-on: ubuntu-latest
     steps:

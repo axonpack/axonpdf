@@ -71,7 +71,7 @@ jobs:
   native:
     name: Build the phone libraries
     needs: plan
-    if: (needs.plan.outputs.pending == 'true' && (github.event_name == 'push' || needs.plan.outputs.channel == 'canary')) || (needs.plan.outputs.pending == 'false' && needs.plan.outputs.channel == 'stable')
+    if: github.repository == 'axonpack/axonpdf' && ((needs.plan.outputs.pending == 'true' && (github.event_name == 'push' || needs.plan.outputs.channel == 'canary')) || (needs.plan.outputs.pending == 'false' && needs.plan.outputs.channel == 'stable'))
     runs-on: macos-15
     permissions:
       contents: read
@@ -120,7 +120,7 @@ jobs:
     name: Canary Release
     needs: [plan, native]
     # Runs even when native failed or never got a runner: only @axonpdf/react-native waits for it.
-    if: ${{ !cancelled() && needs.plan.outputs.pending == 'true' && (github.event_name == 'push' || needs.plan.outputs.channel == 'canary') }}
+    if: ${{ github.repository == 'axonpack/axonpdf' && !cancelled() && needs.plan.outputs.pending == 'true' && (github.event_name == 'push' || needs.plan.outputs.channel == 'canary') }}
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -210,7 +210,7 @@ jobs:
   release-pr:
     name: Release PR
     needs: plan
-    if: needs.plan.outputs.pending == 'true' && (github.event_name == 'push' || needs.plan.outputs.channel == 'stable')
+    if: github.repository == 'axonpack/axonpdf' && needs.plan.outputs.pending == 'true' && (github.event_name == 'push' || needs.plan.outputs.channel == 'stable')
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -255,7 +255,7 @@ jobs:
     name: Stable Release
     needs: [plan, native]
     # Runs even when native failed or never got a runner: only @axonpdf/react-native waits for it.
-    if: ${{ !cancelled() && needs.plan.outputs.pending == 'false' && needs.plan.outputs.channel == 'stable' }}
+    if: ${{ github.repository == 'axonpack/axonpdf' && !cancelled() && needs.plan.outputs.pending == 'false' && needs.plan.outputs.channel == 'stable' }}
     runs-on: ubuntu-latest
     permissions:
       contents: write
