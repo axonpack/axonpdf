@@ -31,7 +31,12 @@ export function expose<P extends object>(document: (props: P) => ReactElement<Do
       const blob = await pdf(element).toBlob();
       postMessage({ id, blob } satisfies Response);
     } catch (error) {
-      postMessage({ id, error } satisfies Response);
+      try {
+        postMessage({ id, error } satisfies Response);
+      } catch {
+        // An error that can't be cloned would leave the page waiting forever: send its text.
+        postMessage({ id, error: new Error(String(error)) } satisfies Response);
+      }
     }
   });
 }

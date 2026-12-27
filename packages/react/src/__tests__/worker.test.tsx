@@ -154,6 +154,23 @@ describe("expose", () => {
     const blob = await renderInWorker(fakeWorker(WithState), { label: "x" });
     expect(await text(blob)).toMatch(/^%PDF-/);
   });
+
+  it("sends the error's text when the error itself can't be sent", async () => {
+    const worker = fakeWorker();
+    const answer = globalThis.postMessage;
+    vi.stubGlobal("postMessage", (data: { error?: unknown }) => {
+      if (
+        data.error &&
+        !(data.error instanceof Error && data.error.message === "Error: bad props")
+      ) {
+        throw new DOMException("could not be cloned", "DataCloneError");
+      }
+      answer(data, "*");
+    });
+    await expect(renderInWorker(worker, { label: "x", fail: true })).rejects.toThrow(
+      "Error: bad props",
+    );
+  });
 });
 
 describe("renderInWorker", () => {
