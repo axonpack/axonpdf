@@ -69,6 +69,10 @@ done
 # Without a bundler nothing copies axonpdf.wasm next to a worker, so this loader carries it inside as
 # base64 and hands it to the browser loader through instantiateWasm. It is used only under the
 # axonpdf-inline-wasm condition (package.json `imports`).
+if ! grep -q 'Module\["instantiateWasm"\]' "$out/axonpdf.web.mjs"; then
+  echo "$out/axonpdf.web.mjs no longer reads Module.instantiateWasm; update the inline loader in build-wasm.sh" >&2
+  exit 1
+fi
 {
   echo 'import createModule from "./axonpdf.web.mjs";'
   printf 'const wasm = "%s";\n' "$(base64 <"$out/axonpdf.wasm" | tr -d '\n')"
