@@ -140,6 +140,25 @@ describe("usePDFWorker", () => {
     expect(states.at(-1)).toMatchObject({ loading: false, url: null });
   });
 
+  it("does nothing after an unmount during a render", async () => {
+    const create = vi.spyOn(URL, "createObjectURL");
+    const host = mountHost(<Probe worker={fakeWorker()} props={{ label: "Slow", delay: 30 }} />);
+    host.update(null);
+    const count = states.length;
+    await new Promise((resolve) => setTimeout(resolve, 80));
+    expect(states).toHaveLength(count);
+    expect(create).not.toHaveBeenCalled();
+  });
+
+  it("clears the error once a later render succeeds", async () => {
+    const worker = fakeWorker();
+    const host = mountHost(<Probe worker={worker} props={{ label: "x", fail: true }} />);
+    await vi.waitFor(() => expect(states.at(-1)!.error).toBeInstanceOf(Error));
+    host.update(<Probe worker={worker} props={{ label: "y" }} />);
+    await vi.waitFor(() => expect(states.at(-1)!.url).toMatch(/^blob:/));
+    expect(states.at(-1)!.error).toBeNull();
+  });
+
   it("takes a createPDFWorker, which starts its worker once, on the first render", async () => {
     const worker = fakeWorker();
     const create = vi.fn(() => worker);
