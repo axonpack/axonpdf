@@ -9,6 +9,12 @@ import type { DocumentProps } from "./types/props.type.js";
 type Request<P> = { id: number; props: P };
 type Response = { id: number; blob?: Blob; error?: unknown };
 
+/** A worker made by `createPDFWorker`. */
+export interface PDFWorker<P = unknown> {
+  /** Renders `props` in the worker, starting it first if this is the first render. */
+  render(props: P): Promise<Blob>;
+}
+
 /**
  * Call inside a Worker: renders the `document` component with the props of every
  * `renderInWorker` call from the page, React and engine included. Props must survive
@@ -59,11 +65,24 @@ export function renderInWorker<P>(worker: Worker, props: P): Promise<Blob> {
 }
 
 /**
- * Renders `props` in `worker` (one that called `expose`) and again whenever `props` change. Gives
- * the same `{ loading, blob, url, error }` as `usePDF`. A result for older props is dropped, and
- * old object URLs are revoked. With no `worker` yet, it waits.
+ * Gives a worker that `create` starts on the first render, then shares across every render and
+ * component. Call it once, outside components; it never starts on the server.
  */
-export function usePDFWorker<P>(worker: Worker | null | undefined, props: P): UsePDFInstance {
+export function createPDFWorker<P = unknown>(create: () => Worker): PDFWorker<P> {
+  // ponytail: the worker lives as long as the page; add a `terminate` when an app needs to free it.
+  let worker: Worker | undefined;
+  return { render: (props) => renderInWorker((worker ??= create()), props) };
+}
+
+/**
+ * Renders `props` in `worker` (one that called `expose`, or a `createPDFWorker`) and again
+ * whenever `props` change. Gives the same `{ loading, blob, url, error }` as `usePDF`. A result
+ * for older props is dropped, and old object URLs are revoked. With no `worker` yet, it waits.
+ */
+export function usePDFWorker<P>(
+  worker: Worker | PDFWorker<P> | null | undefined,
+  props: P,
+): UsePDFInstance {
   const [state, setState] = useState<UsePDFInstance>({
     url: null,
     blob: null,
@@ -79,7 +98,7 @@ export function usePDFWorker<P>(worker: Worker | null | undefined, props: P): Us
     if (!worker) return;
     let stale = false;
     setState((prev) => ({ ...prev, loading: true }));
-    renderInWorker(worker, props).then(
+    ("render" in worker ? worker.render(props) : renderInWorker(worker, props)).then(
       (blob) => {
         if (stale) return;
         if (url.current) URL.revokeObjectURL(url.current);

@@ -12,10 +12,12 @@ import {
 } from "../index.browser.js";
 import type { Container } from "../types/instance.type.js";
 import {
+  createPDFWorker,
   expose,
   renderInWorker,
   usePDFWorker,
   useWorker,
+  type PDFWorker,
 } from "../worker.js";
 import type { UsePDFInstance } from "../dom/use-pdf.js";
 
@@ -83,7 +85,7 @@ afterEach(() => {
 
 describe("usePDFWorker", () => {
   const states: UsePDFInstance[] = [];
-  function Probe({ worker, props }: { worker: Worker; props: Props }) {
+  function Probe({ worker, props }: { worker: Worker | PDFWorker<Props>; props: Props }) {
     states.push(usePDFWorker(worker, props));
     return null;
   }
@@ -121,6 +123,17 @@ describe("usePDFWorker", () => {
     expect(states.at(-1)!.url).toBe(fast.url);
   });
 
+  it("takes a createPDFWorker, which starts its worker once, on the first render", async () => {
+    const worker = fakeWorker();
+    const create = vi.fn(() => worker);
+    const shared = createPDFWorker<Props>(create);
+    expect(create).not.toHaveBeenCalled();
+    mountHost(<Probe worker={shared} props={{ label: "One" }} />);
+    mountHost(<Probe worker={shared} props={{ label: "Two" }} />);
+    await vi.waitFor(() => expect(states.filter((s) => s.url).length).toBe(2));
+    expect(create).toHaveBeenCalledTimes(1);
+    expect(worker.sent).toHaveLength(2);
+  });
 });
 
 describe("expose", () => {

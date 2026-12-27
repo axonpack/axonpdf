@@ -7,7 +7,7 @@ import {
 } from "react";
 
 import type { DocumentProps } from "../types/props.type.js";
-import { usePDFWorker } from "../worker.js";
+import { usePDFWorker, type PDFWorker } from "../worker.js";
 import { usePDF } from "./use-pdf.js";
 
 export interface PDFViewerProps extends Omit<
@@ -21,8 +21,8 @@ export interface PDFViewerProps extends Omit<
   children?: ReactElement<DocumentProps>;
   innerRef?: Ref<HTMLIFrameElement>;
   showToolbar?: boolean;
-  /** A Worker that called `expose`. When set, it renders the file from `props` and `children` is not used. */
-  worker?: Worker | null;
+  /** A Worker that called `expose`, or a `createPDFWorker`. When set, it renders the file from `props` and `children` is not used. */
+  worker?: Worker | PDFWorker | null;
   /** What the worker's document function gets. It must survive `postMessage`. */
   props?: unknown;
 }

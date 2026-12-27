@@ -1,7 +1,7 @@
 import { useEffect, type ReactElement, type ReactNode } from "react";
 
 import type { DocumentProps } from "../types/props.type.js";
-import { usePDFWorker } from "../worker.js";
+import { usePDFWorker, type PDFWorker } from "../worker.js";
 import { usePDF } from "./use-pdf.js";
 
 /** What `BlobProvider` gives its child function. */
@@ -14,8 +14,8 @@ export interface BlobProviderParams {
 
 export interface BlobProviderProps {
   document?: ReactElement<DocumentProps>;
-  /** A Worker that called `expose`. When set, it renders the file from `props` and `document` is not used. */
-  worker?: Worker | null;
+  /** A Worker that called `expose`, or a `createPDFWorker`. When set, it renders the file from `props` and `document` is not used. */
+  worker?: Worker | PDFWorker | null;
   /** What the worker's document function gets. It must survive `postMessage`. */
   props?: unknown;
   children: (params: BlobProviderParams) => ReactNode;
