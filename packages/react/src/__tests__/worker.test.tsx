@@ -188,31 +188,56 @@ describe("renderInWorker", () => {
 });
 
 describe("a worker that fails", () => {
-  it("rejects its render with the worker's error", async () => {
+  const failToStart = (worker: Worker, message?: string) =>
+    worker.dispatchEvent(Object.assign(new Event("error"), { message }));
+
+  it("rejects its render, and every render after, with the worker's error", async () => {
     const worker = fakeWorker();
     worker.postMessage = () => {};
     const rendering = renderInWorker(worker, { label: "x" });
-    worker.dispatchEvent(
-      Object.assign(new Event("error"), {
-        message: "Uncaught ReferenceError: window is not defined",
-      }),
-    );
-    await expect(rendering).rejects.toThrow(
-      "The PDF worker failed: Uncaught ReferenceError: window is not defined",
-    );
+    failToStart(worker, "Uncaught ReferenceError: window is not defined");
+    const error = "The PDF worker failed: Uncaught ReferenceError: window is not defined";
+    await expect(rendering).rejects.toThrow(error);
+    await expect(renderInWorker(worker, { label: "y" })).rejects.toThrow(error);
   });
 
-  it("is ended by createPDFWorker, which starts a new one for the next render", async () => {
+  it("keeps rendering after an error thrown once it started", async () => {
+    const worker = fakeWorker();
+    await renderInWorker(worker, { label: "x" });
+    failToStart(worker, "Uncaught Error: a timer in the worker threw");
+    expect(await text(await renderInWorker(worker, { label: "y" }))).toMatch(/^%PDF-/);
+  });
+
+  it("rejects when its answer can't be read", async () => {
+    const worker = fakeWorker();
+    worker.postMessage = () => {};
+    const rendering = renderInWorker(worker, { label: "x" });
+    worker.dispatchEvent(new Event("messageerror"));
+    await expect(rendering).rejects.toThrow("The PDF worker's answer couldn't be read");
+  });
+
+  it("is ended by createPDFWorker if it failed to start, and the next render starts a new one", async () => {
     const broken = fakeWorker();
     broken.postMessage = () => {};
     const create = vi.fn<() => Worker>().mockReturnValueOnce(broken).mockImplementation(fakeWorker);
     const shared = createPDFWorker<Props>(create);
     const first = shared.render({ label: "x" });
-    broken.dispatchEvent(new Event("error"));
+    failToStart(broken);
     await expect(first).rejects.toThrow("The PDF worker failed: its script didn't load");
-    expect(broken.terminate).toHaveBeenCalled();
     expect(await text(await shared.render({ label: "y" }))).toMatch(/^%PDF-/);
+    expect(broken.terminate).toHaveBeenCalled();
     expect(create).toHaveBeenCalledTimes(2);
+  });
+
+  it("is kept by createPDFWorker after an error thrown once it started", async () => {
+    const worker = fakeWorker();
+    const create = vi.fn(() => worker);
+    const shared = createPDFWorker<Props>(create);
+    await shared.render({ label: "x" });
+    failToStart(worker, "Uncaught Error: a timer in the worker threw");
+    await shared.render({ label: "y" });
+    expect(worker.terminate).not.toHaveBeenCalled();
+    expect(create).toHaveBeenCalledTimes(1);
   });
 });
 

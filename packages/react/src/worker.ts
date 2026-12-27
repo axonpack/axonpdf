@@ -39,20 +39,50 @@ export function expose<P extends object>(document: (props: P) => ReactElement<Do
       }
     }
   });
+  // Tells the page the script loaded, so a later error event isn't taken for a failed start.
+  postMessage({ ready: true });
 }
 
 let nextId = 0;
 
+interface Watched {
+  /** The worker has sent a message, so its script loaded. */
+  ready: boolean;
+  /** Set by an error event before that: the script didn't load or threw as it started. */
+  failed?: Error;
+}
+const watched = new WeakMap<Worker, Watched>();
+
+function watch(worker: Worker): Watched {
+  let state = watched.get(worker);
+  if (state) return state;
+  const created: Watched = { ready: false };
+  worker.addEventListener("message", () => {
+    created.ready = true;
+  });
+  worker.addEventListener("error", (event) => {
+    if (created.ready) return;
+    const reason = (event as ErrorEvent).message || "its script didn't load";
+    created.failed ??= new Error(`The PDF worker failed: ${reason}`);
+  });
+  watched.set(worker, (state = created));
+  return state;
+}
+
 /**
  * Asks a Worker that called `expose` to render with `props`, and resolves with the PDF. Rejects if
- * the worker fails instead, for example when its script doesn't load or throws as it starts.
+ * the worker failed to start (its script didn't load or threw as it started), now or before, or if
+ * its answer can't be read. An error the worker throws after it started doesn't stop the render.
  */
 export function renderInWorker<P>(worker: Worker, props: P): Promise<Blob> {
   const id = nextId++;
+  const state = watch(worker);
+  if (state.failed) return Promise.reject(state.failed);
   return new Promise((resolve, reject) => {
     const stop = () => {
       worker.removeEventListener("message", onMessage);
       worker.removeEventListener("error", onError);
+      worker.removeEventListener("messageerror", onMessageError);
     };
     const onMessage = ({ data }: MessageEvent<Response>) => {
       if (data.id !== id) return;
@@ -60,16 +90,18 @@ export function renderInWorker<P>(worker: Worker, props: P): Promise<Blob> {
       if (data.blob) resolve(data.blob);
       else reject(data.error);
     };
-    const onError = (event: Event) => {
+    const onError = () => {
+      if (!state.failed) return;
       stop();
-      reject(
-        new Error(
-          `The PDF worker failed: ${(event as ErrorEvent).message || "its script didn't load"}`,
-        ),
-      );
+      reject(state.failed);
+    };
+    const onMessageError = () => {
+      stop();
+      reject(new Error("The PDF worker's answer couldn't be read"));
     };
     worker.addEventListener("message", onMessage);
     worker.addEventListener("error", onError);
+    worker.addEventListener("messageerror", onMessageError);
     try {
       worker.postMessage({ id, props } satisfies Request<P>);
     } catch (error) {
@@ -87,21 +119,21 @@ export function renderInWorker<P>(worker: Worker, props: P): Promise<Blob> {
 
 /**
  * Gives a worker that `create` starts on the first render, then shares across every render and
- * component. Call it once, outside components; it never starts on the server. A worker that fails
- * is ended, and the next render starts a new one.
+ * component. Call it once, outside components; it never starts on the server. A worker that failed
+ * to start is ended, and the next render starts a new one.
  */
 export function createPDFWorker<P = unknown>(create: () => Worker): PDFWorker<P> {
   // ponytail: the worker lives as long as the page; add a `terminate` when an app needs to free it.
   let worker: Worker | undefined;
-  const start = () => {
-    const created = create();
-    created.addEventListener("error", () => {
-      created.terminate();
-      if (worker === created) worker = undefined;
-    });
-    return created;
+  return {
+    render: (props) => {
+      if (worker && watch(worker).failed) {
+        worker.terminate();
+        worker = undefined;
+      }
+      return renderInWorker((worker ??= create()), props);
+    },
   };
-  return { render: (props) => renderInWorker((worker ??= start()), props) };
 }
 
 /**
