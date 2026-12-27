@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import {
@@ -10,40 +11,51 @@ import {
   createRenderer,
 } from "../index.browser.js";
 import type { Container } from "../types/instance.type.js";
-import { expose, usePDFWorker, useWorker } from "../worker.js";
+import {
+  expose,
+  renderInWorker,
+  usePDFWorker,
+  useWorker,
+} from "../worker.js";
 import type { UsePDFInstance } from "../dom/use-pdf.js";
 
 type Props = { label: string; fail?: boolean; delay?: number };
 
+function Labelled({ label, fail }: Props) {
+  if (fail) throw new Error("bad props");
+  return (
+    <Document>
+      <Page>
+        <Text>{label}</Text>
+      </Page>
+    </Document>
+  );
+}
+
 /**
  * A Worker that runs `expose`'s handler in this thread. `delay` holds a request back, so a test
- * can make an older render finish after a newer one.
+ * can make an older render finish after a newer one. `sent` lists the props of every request.
  */
-function fakeWorker() {
+function fakeWorker(document: typeof Labelled = Labelled) {
+  const sent: Props[] = [];
   const inside = new EventTarget();
   const outside = new EventTarget();
   vi.stubGlobal("addEventListener", inside.addEventListener.bind(inside));
   vi.stubGlobal("postMessage", (data: unknown) =>
     outside.dispatchEvent(new MessageEvent("message", { data })),
   );
-  expose(({ label, fail }: Props) => {
-    if (fail) throw new Error("bad props");
-    return (
-      <Document>
-        <Page>
-          <Text>{label}</Text>
-        </Page>
-      </Document>
-    );
-  });
+  expose(document);
   return Object.assign(outside, {
+    sent,
     terminate: vi.fn(),
-    postMessage: (data: { props: Props }) =>
+    postMessage: (data: { props: Props }) => {
+      sent.push(data.props);
       setTimeout(
         () => inside.dispatchEvent(new MessageEvent("message", { data })),
         data.props.delay ?? 0,
-      ),
-  }) as unknown as Worker & { terminate: ReturnType<typeof vi.fn> };
+      );
+    },
+  }) as unknown as Worker & { sent: Props[]; terminate: ReturnType<typeof vi.fn> };
 }
 
 function mountHost(element: React.ReactElement) {
@@ -107,6 +119,18 @@ describe("usePDFWorker", () => {
     const fast = states.at(-1)!;
     await new Promise((resolve) => setTimeout(resolve, 100));
     expect(states.at(-1)!.url).toBe(fast.url);
+  });
+
+});
+
+describe("expose", () => {
+  it("renders the component itself, hooks included", async () => {
+    function WithState({ label }: Props) {
+      const [text] = useState(`state ${label}`);
+      return <Labelled label={text} />;
+    }
+    const blob = await renderInWorker(fakeWorker(WithState), { label: "x" });
+    expect(await text(blob)).toMatch(/^%PDF-/);
   });
 });
 

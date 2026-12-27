@@ -1,4 +1,6 @@
-import { useEffect, useRef, useState, type ReactElement } from "react";
+import { createElement, useEffect, useRef, useState, type ReactElement } from "react";
+
+import { loadPageWidth } from "#engine";
 
 import type { UsePDFInstance } from "./dom/use-pdf.js";
 import { pdf } from "./pdf.js";
@@ -8,14 +10,19 @@ type Request<P> = { id: number; props: P };
 type Response = { id: number; blob?: Blob; error?: unknown };
 
 /**
- * Call inside a Worker: renders `document(props)` there, React and engine included, for every
- * `renderInWorker` call from the page. Props must survive `postMessage` (no functions).
+ * Call inside a Worker: renders the `document` component with the props of every
+ * `renderInWorker` call from the page, React and engine included. Props must survive
+ * `postMessage` (no functions).
  */
-export function expose<P>(document: (props: P) => ReactElement<DocumentProps>) {
+export function expose<P extends object>(document: (props: P) => ReactElement<DocumentProps>) {
+  // Loads the engine now, so the first render doesn't wait for it. A failed load fails that
+  // render, which reports it.
+  loadPageWidth().catch(() => {});
   addEventListener("message", async (event) => {
     const { id, props } = (event as MessageEvent<Request<P>>).data;
     try {
-      const blob = await pdf(document(props)).toBlob();
+      const element = createElement(document, props) as ReactElement<DocumentProps>;
+      const blob = await pdf(element).toBlob();
       postMessage({ id, blob } satisfies Response);
     } catch (error) {
       postMessage({ id, error } satisfies Response);
