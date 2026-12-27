@@ -310,6 +310,27 @@ describe("useWorker", () => {
     expect(worker.terminate).toHaveBeenCalled();
     expect(revoke).toHaveBeenCalledWith(state.url);
   });
+
+  it("rejects the first render of a worker that failed to load before it", async () => {
+    const broken = fakeWorker();
+    broken.postMessage = () => {};
+    let state!: UsePDFInstance;
+    function App() {
+      state = usePDFWorker(
+        useWorker(() => {
+          // The script fails after the worker is made, before the first render reaches it.
+          queueMicrotask(() => broken.dispatchEvent(new Event("error")));
+          return broken;
+        }),
+        { label: "x" },
+      );
+      return null;
+    }
+    mountHost(<App />);
+    await vi.waitFor(() =>
+      expect(state.error?.message).toBe("The PDF worker failed: its script didn't load"),
+    );
+  });
 });
 
 describe("the worker prop", () => {

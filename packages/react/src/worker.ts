@@ -206,6 +206,8 @@ export function useWorker(create: () => Worker): Worker | null {
   const [worker, setWorker] = useState<Worker | null>(null);
   useEffect(() => {
     const created = create();
+    // Listens from the start, so an error while the script loads isn't missed before the first render.
+    watch(created);
     setWorker(created);
     return () => created.terminate();
     // eslint-disable-next-line react-hooks/exhaustive-deps -- created once.
