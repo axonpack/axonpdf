@@ -66,6 +66,27 @@ for loader in "$out/axonpdf.mjs" "$out/axonpdf.web.mjs"; do
   perl -pi -e "s/\Q$find\E/return new URL(new URL(\"axonpdf.wasm\",import.meta.url).href,$base).href/" "$loader"
 done
 
+# Without a bundler nothing copies axonpdf.wasm next to a worker, so this loader carries it inside as
+# base64 and hands it to the browser loader through instantiateWasm. It is used only under the
+# axonpdf-inline-wasm condition (package.json `imports`).
+{
+  echo 'import createModule from "./axonpdf.web.mjs";'
+  printf 'const wasm = "%s";\n' "$(base64 <"$out/axonpdf.wasm" | tr -d '\n')"
+  cat <<'EOF'
+const bytes = () => Uint8Array.fromBase64?.(wasm) ?? Uint8Array.from(atob(wasm), (c) => c.charCodeAt(0));
+export default (options) =>
+  new Promise((resolve, reject) => {
+    createModule({
+      ...options,
+      instantiateWasm(imports, done) {
+        WebAssembly.instantiate(bytes(), imports).then(({ instance }) => done(instance), reject);
+        return {};
+      },
+    }).then(resolve, reject);
+  });
+EOF
+} >"$out/axonpdf.inline.mjs"
+
 raw=$(wc -c <"$out/axonpdf.wasm" | tr -d ' ')
 gz=$(gzip -9c "$out/axonpdf.wasm" | wc -c | tr -d ' ')
 echo "axonpdf.wasm: $raw bytes, $gz gzipped"

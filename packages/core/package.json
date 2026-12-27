@@ -25,6 +25,7 @@
   "imports": {
     "#loader": {
       "types": "./wasm/axonpdf.d.mts",
+      "axonpdf-inline-wasm": "./wasm/axonpdf.inline.mjs",
       "browser": "./wasm/axonpdf.web.mjs",
       "worker": "./wasm/axonpdf.web.mjs",
       "default": "./wasm/axonpdf.mjs"

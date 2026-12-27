@@ -9,6 +9,7 @@ dist/
 packages/core/wasm/axonpdf.mjs
 packages/core/wasm/axonpdf.web.mjs
 packages/core/wasm/axonpdf.wasm
+packages/core/wasm/axonpdf.inline.mjs
 # Local runs: reference renders, diffs and private test documents, never committed
 local/
 .npmrc.token
