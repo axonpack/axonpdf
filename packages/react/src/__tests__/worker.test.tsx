@@ -37,6 +37,7 @@ function Labelled({ label, fail }: Props) {
 /**
  * A Worker that runs `expose`'s handler in this thread. `delay` holds a request back, so a test
  * can make an older render finish after a newer one. `sent` lists the props of every request.
+ * `throwInside` fires an uncaught error in the worker, which reaches the page unless it's cancelled.
  */
 function fakeWorker(document: typeof Labelled = Labelled) {
   const sent: Props[] = [];
@@ -47,9 +48,15 @@ function fakeWorker(document: typeof Labelled = Labelled) {
     outside.dispatchEvent(new MessageEvent("message", { data })),
   );
   expose(document);
+  inside.addEventListener("error", (event) => {
+    if (!event.defaultPrevented)
+      outside.dispatchEvent(Object.assign(new Event("error"), { message: "Uncaught Error" }));
+  });
   return Object.assign(outside, {
     sent,
     terminate: vi.fn(),
+    throwInside: (error: Error) =>
+      inside.dispatchEvent(Object.assign(new Event("error", { cancelable: true }), { error })),
     postMessage: (data: { props: Props }) => {
       sent.push(data.props);
       setTimeout(
@@ -57,7 +64,11 @@ function fakeWorker(document: typeof Labelled = Labelled) {
         data.props.delay ?? 0,
       );
     },
-  }) as unknown as Worker & { sent: Props[]; terminate: ReturnType<typeof vi.fn> };
+  }) as unknown as Worker & {
+    sent: Props[];
+    terminate: ReturnType<typeof vi.fn>;
+    throwInside: (error: Error) => void;
+  };
 }
 
 function mountHost(element: React.ReactElement) {
@@ -228,10 +239,23 @@ describe("a worker that fails", () => {
     await expect(renderInWorker(worker, { label: "y" })).rejects.toThrow(error);
   });
 
-  it("keeps rendering after an error thrown once it started", async () => {
+  it("keeps rendering after an error thrown once it started, and logs it in the worker", async () => {
     const worker = fakeWorker();
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
     await renderInWorker(worker, { label: "x" });
-    failToStart(worker, "Uncaught Error: a timer in the worker threw");
+    const error = new Error("a timer in the worker threw");
+    worker.throwInside(error);
+    expect(log).toHaveBeenCalledWith(error);
+    expect(await text(await renderInWorker(worker, { label: "y" }))).toMatch(/^%PDF-/);
+  });
+
+  it("keeps its first render after an error thrown during it, though it was watched late", async () => {
+    // Like `useWorker` or a plain Worker: the page starts listening only at the first render.
+    const worker = fakeWorker();
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const rendering = renderInWorker(worker, { label: "x" });
+    worker.throwInside(new Error("thrown during the first render"));
+    expect(await text(await rendering)).toMatch(/^%PDF-/);
     expect(await text(await renderInWorker(worker, { label: "y" }))).toMatch(/^%PDF-/);
   });
 
@@ -260,8 +284,9 @@ describe("a worker that fails", () => {
     const worker = fakeWorker();
     const create = vi.fn(() => worker);
     const shared = createPDFWorker<Props>(create);
+    vi.spyOn(console, "error").mockImplementation(() => {});
     await shared.render({ label: "x" });
-    failToStart(worker, "Uncaught Error: a timer in the worker threw");
+    worker.throwInside(new Error("a timer in the worker threw"));
     await shared.render({ label: "y" });
     expect(worker.terminate).not.toHaveBeenCalled();
     expect(create).toHaveBeenCalledTimes(1);

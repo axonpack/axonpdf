@@ -24,6 +24,12 @@ export function expose<P extends object>(document: (props: P) => ReactElement<Do
   // Loads the engine now, so the first render doesn't wait for it. A failed load fails that
   // render, which reports it.
   loadPageWidth().catch(() => {});
+  // The script has started: log later uncaught errors here and keep them from the page, which
+  // takes any error event for a failed start.
+  addEventListener("error", (event) => {
+    event.preventDefault();
+    console.error((event as ErrorEvent).error ?? (event as ErrorEvent).message);
+  });
   addEventListener("message", async (event) => {
     const { id, props } = (event as MessageEvent<Request<P>>).data;
     try {
@@ -39,16 +45,12 @@ export function expose<P extends object>(document: (props: P) => ReactElement<Do
       }
     }
   });
-  // Tells the page the script loaded, so a later error event isn't taken for a failed start.
-  postMessage({ ready: true });
 }
 
 let nextId = 0;
 
 interface Watched {
-  /** The worker has sent a message, so its script loaded. */
-  ready: boolean;
-  /** Set by an error event before that: the script didn't load or threw as it started. */
+  /** Set by an error event: the script didn't load or threw before it called `expose`. */
   failed?: Error;
 }
 const watched = new WeakMap<Worker, Watched>();
@@ -56,12 +58,8 @@ const watched = new WeakMap<Worker, Watched>();
 function watch(worker: Worker): Watched {
   let state = watched.get(worker);
   if (state) return state;
-  const created: Watched = { ready: false };
-  worker.addEventListener("message", () => {
-    created.ready = true;
-  });
+  const created: Watched = {};
   worker.addEventListener("error", (event) => {
-    if (created.ready) return;
     const reason = (event as ErrorEvent).message || "its script didn't load";
     created.failed ??= new Error(`The PDF worker failed: ${reason}`);
   });
