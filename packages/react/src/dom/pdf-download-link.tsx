@@ -9,7 +9,7 @@ import {
 } from "react";
 
 import type { DocumentProps } from "../types/props.type.js";
-import { usePDFWorker } from "../worker.js";
+import { usePDFWorker, type PDFWorker } from "../worker.js";
 import { usePDF, type UsePDFInstance } from "./use-pdf.js";
 
 export interface PDFDownloadLinkProps extends Omit<
@@ -19,8 +19,8 @@ export interface PDFDownloadLinkProps extends Omit<
   /** The file name for the download. Default `document.pdf`. */
   fileName?: string;
   document?: ReactElement<DocumentProps>;
-  /** A Worker that called `expose`. When set, it renders the file from `props` and `document` is not used. */
-  worker?: Worker | null;
+  /** A Worker that called `expose`, or a `createPDFWorker`. When set, it renders the file from `props` and `document` is not used. */
+  worker?: Worker | PDFWorker | null;
   /** What the worker's document function gets. It must survive `postMessage`. */
   props?: unknown;
   children?: ReactNode | FC<UsePDFInstance>;

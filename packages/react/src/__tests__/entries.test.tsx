@@ -1,11 +1,13 @@
 import { existsSync } from "node:fs";
 import { resolve } from "node:path";
 
-import { describe, expect, it } from "vitest";
+import { renderToString } from "react-dom/server";
+import { describe, expect, it, vi } from "vitest";
 
 import pkg from "../../package.json" with { type: "json" };
 import * as browser from "../index.browser.js";
 import * as node from "../index.node.js";
+import { createPDFWorker } from "../worker.js";
 
 const ROOT = resolve(import.meta.dirname, "../..");
 // The primitives every element name comes from, as the components' default export lists them.
@@ -46,6 +48,34 @@ describe("package entries", () => {
         `${name} is a web specific API. You're either using this component on Node, or your bundler is not loading axonpdf from the appropriate web build.`,
       );
     }
+  });
+
+  it("gives the browser components in the Node entry when they're given a worker", () => {
+    for (const name of ["PDFViewer", "PDFDownloadLink", "BlobProvider"] as const) {
+      const render = node[name] as unknown as (props: object) => { type: unknown };
+      expect(render({ worker: null, props: {} }).type, name).toBe(browser[name]);
+    }
+  });
+
+  it("server-renders the Node entry's browser components given a worker, without starting it", () => {
+    const create = vi.fn<() => Worker>();
+    for (const worker of [null, createPDFWorker(create)]) {
+      const html = renderToString(
+        <>
+          <node.PDFViewer worker={worker} props={{}} title="pdf" />
+          <node.PDFDownloadLink worker={worker} props={{}} fileName="r.pdf">
+            Download
+          </node.PDFDownloadLink>
+          <node.BlobProvider worker={worker} props={{}}>
+            {({ loading }) => (loading ? "loading" : "waiting")}
+          </node.BlobProvider>
+        </>,
+      );
+      expect(html).toContain('<iframe title="pdf"></iframe>');
+      expect(html).toContain('<a download="r.pdf">Download</a>');
+      expect(html).toContain(worker ? "loading" : "waiting");
+    }
+    expect(create).not.toHaveBeenCalled();
   });
 
   it("keeps every API and primitive on the default export of both entries", () => {

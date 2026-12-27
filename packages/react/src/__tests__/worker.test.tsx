@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import {
@@ -10,40 +11,53 @@ import {
   createRenderer,
 } from "../index.browser.js";
 import type { Container } from "../types/instance.type.js";
-import { expose, usePDFWorker, useWorker } from "../worker.js";
+import {
+  createPDFWorker,
+  expose,
+  renderInWorker,
+  usePDFWorker,
+  useWorker,
+  type PDFWorker,
+} from "../worker.js";
 import type { UsePDFInstance } from "../dom/use-pdf.js";
 
 type Props = { label: string; fail?: boolean; delay?: number };
 
+function Labelled({ label, fail }: Props) {
+  if (fail) throw new Error("bad props");
+  return (
+    <Document>
+      <Page>
+        <Text>{label}</Text>
+      </Page>
+    </Document>
+  );
+}
+
 /**
  * A Worker that runs `expose`'s handler in this thread. `delay` holds a request back, so a test
- * can make an older render finish after a newer one.
+ * can make an older render finish after a newer one. `sent` lists the props of every request.
  */
-function fakeWorker() {
+function fakeWorker(document: typeof Labelled = Labelled) {
+  const sent: Props[] = [];
   const inside = new EventTarget();
   const outside = new EventTarget();
   vi.stubGlobal("addEventListener", inside.addEventListener.bind(inside));
   vi.stubGlobal("postMessage", (data: unknown) =>
     outside.dispatchEvent(new MessageEvent("message", { data })),
   );
-  expose(({ label, fail }: Props) => {
-    if (fail) throw new Error("bad props");
-    return (
-      <Document>
-        <Page>
-          <Text>{label}</Text>
-        </Page>
-      </Document>
-    );
-  });
+  expose(document);
   return Object.assign(outside, {
+    sent,
     terminate: vi.fn(),
-    postMessage: (data: { props: Props }) =>
+    postMessage: (data: { props: Props }) => {
+      sent.push(data.props);
       setTimeout(
         () => inside.dispatchEvent(new MessageEvent("message", { data })),
         data.props.delay ?? 0,
-      ),
-  }) as unknown as Worker & { terminate: ReturnType<typeof vi.fn> };
+      );
+    },
+  }) as unknown as Worker & { sent: Props[]; terminate: ReturnType<typeof vi.fn> };
 }
 
 function mountHost(element: React.ReactElement) {
@@ -71,7 +85,7 @@ afterEach(() => {
 
 describe("usePDFWorker", () => {
   const states: UsePDFInstance[] = [];
-  function Probe({ worker, props }: { worker: Worker; props: Props }) {
+  function Probe({ worker, props }: { worker: Worker | PDFWorker<Props>; props: Props }) {
     states.push(usePDFWorker(worker, props));
     return null;
   }
@@ -107,6 +121,150 @@ describe("usePDFWorker", () => {
     const fast = states.at(-1)!;
     await new Promise((resolve) => setTimeout(resolve, 100));
     expect(states.at(-1)!.url).toBe(fast.url);
+  });
+
+  it("renders only the newest props once the running render ends", async () => {
+    const worker = fakeWorker();
+    const host = mountHost(<Probe worker={worker} props={{ label: "Slow", delay: 50 }} />);
+    host.update(<Probe worker={worker} props={{ label: "Skipped" }} />);
+    host.update(<Probe worker={worker} props={{ label: "Newest" }} />);
+    await vi.waitFor(() => expect(states.at(-1)!.url).toMatch(/^blob:/));
+    expect(worker.sent.map((p) => p.label)).toEqual(["Slow", "Newest"]);
+  });
+
+  it("stops loading when the worker goes away during a render, and drops that render", async () => {
+    const worker = fakeWorker();
+    const host = mountHost(<Probe worker={worker} props={{ label: "Slow", delay: 30 }} />);
+    host.update(<Probe worker={null as unknown as Worker} props={{ label: "Slow", delay: 30 }} />);
+    await new Promise((resolve) => setTimeout(resolve, 80));
+    expect(states.at(-1)).toMatchObject({ loading: false, url: null });
+  });
+
+  it("does nothing after an unmount during a render", async () => {
+    const create = vi.spyOn(URL, "createObjectURL");
+    const host = mountHost(<Probe worker={fakeWorker()} props={{ label: "Slow", delay: 30 }} />);
+    host.update(null);
+    const count = states.length;
+    await new Promise((resolve) => setTimeout(resolve, 80));
+    expect(states).toHaveLength(count);
+    expect(create).not.toHaveBeenCalled();
+  });
+
+  it("clears the error once a later render succeeds", async () => {
+    const worker = fakeWorker();
+    const host = mountHost(<Probe worker={worker} props={{ label: "x", fail: true }} />);
+    await vi.waitFor(() => expect(states.at(-1)!.error).toBeInstanceOf(Error));
+    host.update(<Probe worker={worker} props={{ label: "y" }} />);
+    await vi.waitFor(() => expect(states.at(-1)!.url).toMatch(/^blob:/));
+    expect(states.at(-1)!.error).toBeNull();
+  });
+
+  it("takes a createPDFWorker, which starts its worker once, on the first render", async () => {
+    const worker = fakeWorker();
+    const create = vi.fn(() => worker);
+    const shared = createPDFWorker<Props>(create);
+    expect(create).not.toHaveBeenCalled();
+    mountHost(<Probe worker={shared} props={{ label: "One" }} />);
+    mountHost(<Probe worker={shared} props={{ label: "Two" }} />);
+    await vi.waitFor(() => expect(states.filter((s) => s.url).length).toBe(2));
+    expect(create).toHaveBeenCalledTimes(1);
+    expect(worker.sent).toHaveLength(2);
+  });
+});
+
+describe("expose", () => {
+  it("renders the component itself, hooks included", async () => {
+    function WithState({ label }: Props) {
+      const [text] = useState(`state ${label}`);
+      return <Labelled label={text} />;
+    }
+    const blob = await renderInWorker(fakeWorker(WithState), { label: "x" });
+    expect(await text(blob)).toMatch(/^%PDF-/);
+  });
+
+  it("sends the error's text when the error itself can't be sent", async () => {
+    const worker = fakeWorker();
+    const answer = globalThis.postMessage;
+    vi.stubGlobal("postMessage", (data: { error?: unknown }) => {
+      if (
+        data.error &&
+        !(data.error instanceof Error && data.error.message === "Error: bad props")
+      ) {
+        throw new DOMException("could not be cloned", "DataCloneError");
+      }
+      answer(data, "*");
+    });
+    await expect(renderInWorker(worker, { label: "x", fail: true })).rejects.toThrow(
+      "Error: bad props",
+    );
+  });
+});
+
+describe("renderInWorker", () => {
+  it("rejects with a clear error when the props can't be sent", async () => {
+    const worker = fakeWorker();
+    worker.postMessage = () => {
+      throw new DOMException("() => {} could not be cloned.", "DataCloneError");
+    };
+    const remove = vi.spyOn(worker, "removeEventListener");
+    await expect(renderInWorker(worker, { label: "x" })).rejects.toThrow(
+      "The worker's props can't be sent to it: () => {} could not be cloned.",
+    );
+    expect(remove).toHaveBeenCalled();
+  });
+});
+
+describe("a worker that fails", () => {
+  const failToStart = (worker: Worker, message?: string) =>
+    worker.dispatchEvent(Object.assign(new Event("error"), { message }));
+
+  it("rejects its render, and every render after, with the worker's error", async () => {
+    const worker = fakeWorker();
+    worker.postMessage = () => {};
+    const rendering = renderInWorker(worker, { label: "x" });
+    failToStart(worker, "Uncaught ReferenceError: window is not defined");
+    const error = "The PDF worker failed: Uncaught ReferenceError: window is not defined";
+    await expect(rendering).rejects.toThrow(error);
+    await expect(renderInWorker(worker, { label: "y" })).rejects.toThrow(error);
+  });
+
+  it("keeps rendering after an error thrown once it started", async () => {
+    const worker = fakeWorker();
+    await renderInWorker(worker, { label: "x" });
+    failToStart(worker, "Uncaught Error: a timer in the worker threw");
+    expect(await text(await renderInWorker(worker, { label: "y" }))).toMatch(/^%PDF-/);
+  });
+
+  it("rejects when its answer can't be read", async () => {
+    const worker = fakeWorker();
+    worker.postMessage = () => {};
+    const rendering = renderInWorker(worker, { label: "x" });
+    worker.dispatchEvent(new Event("messageerror"));
+    await expect(rendering).rejects.toThrow("The PDF worker's answer couldn't be read");
+  });
+
+  it("is ended by createPDFWorker if it failed to start, and the next render starts a new one", async () => {
+    const broken = fakeWorker();
+    broken.postMessage = () => {};
+    const create = vi.fn<() => Worker>().mockReturnValueOnce(broken).mockImplementation(fakeWorker);
+    const shared = createPDFWorker<Props>(create);
+    const first = shared.render({ label: "x" });
+    failToStart(broken);
+    await expect(first).rejects.toThrow("The PDF worker failed: its script didn't load");
+    expect(await text(await shared.render({ label: "y" }))).toMatch(/^%PDF-/);
+    expect(broken.terminate).toHaveBeenCalled();
+    expect(create).toHaveBeenCalledTimes(2);
+  });
+
+  it("is kept by createPDFWorker after an error thrown once it started", async () => {
+    const worker = fakeWorker();
+    const create = vi.fn(() => worker);
+    const shared = createPDFWorker<Props>(create);
+    await shared.render({ label: "x" });
+    failToStart(worker, "Uncaught Error: a timer in the worker threw");
+    await shared.render({ label: "y" });
+    expect(worker.terminate).not.toHaveBeenCalled();
+    expect(create).toHaveBeenCalledTimes(1);
   });
 });
 

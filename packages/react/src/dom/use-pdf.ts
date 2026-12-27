@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState, type ReactElement } from "react";
 
-import { pdf, type PDFInstance } from "../pdf.js";
+import type { PDFInstance } from "../pdf.js";
 import type { DocumentProps } from "../types/props.type.js";
 
 export interface UsePDFInstance {
@@ -24,11 +24,14 @@ export function usePDF({ document }: { document?: ReactElement<DocumentProps> } 
     error: null,
     loading: !!document,
   });
-  const instance = useRef<PDFInstance | null>(null);
+  const instance = useRef<((document: ReactElement<DocumentProps>) => void) | null>(null);
 
   useEffect(() => {
-    const current = pdf();
-    instance.current = current;
+    // The renderer loads on the first document, so a component that renders in a worker, and never
+    // gets one, keeps it out of the page's bundle.
+    let current: PDFInstance | undefined;
+    let next: ReactElement<DocumentProps> | undefined;
+    let loading: Promise<void> | undefined;
     let running = false;
     let queued = false;
     let unmounted = false;
@@ -42,7 +45,7 @@ export function usePDF({ document }: { document?: ReactElement<DocumentProps> } 
       running = true;
       setState((prev) => ({ ...prev, loading: true }));
       try {
-        const blob = await current.toBlob();
+        const blob = await current!.toBlob();
         if (!unmounted) {
           if (url) URL.revokeObjectURL(url);
           url = URL.createObjectURL(blob);
@@ -63,19 +66,33 @@ export function usePDF({ document }: { document?: ReactElement<DocumentProps> } 
       }
     };
 
-    current.on("change", render);
-    if (document) current.updateContainer(document);
+    instance.current = (newDocument) => {
+      if (current) return current.updateContainer(newDocument);
+      next = newDocument;
+      loading ??= import("../pdf.js").then(
+        ({ pdf }) => {
+          if (unmounted) return;
+          current = pdf();
+          current.on("change", render);
+          current.updateContainer(next!);
+        },
+        (error) => {
+          if (!unmounted) setState((prev) => ({ ...prev, error, loading: false }));
+        },
+      );
+    };
+    if (document) instance.current(document);
     return () => {
       unmounted = true;
-      current.removeListener("change", render);
-      current.updateContainer(null as unknown as ReactElement);
+      current?.removeListener("change", render);
+      current?.updateContainer(null as unknown as ReactElement);
       if (url) URL.revokeObjectURL(url);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps -- `document` is only the first value.
   }, []);
 
   const update = useCallback(
-    (newDocument: ReactElement<DocumentProps>) => instance.current?.updateContainer(newDocument),
+    (newDocument: ReactElement<DocumentProps>) => instance.current?.(newDocument),
     [],
   );
   return [state, update];
