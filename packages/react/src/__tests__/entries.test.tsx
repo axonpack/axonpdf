@@ -48,6 +48,13 @@ describe("package entries", () => {
     }
   });
 
+  it("gives the browser components in the Node entry when they're given a worker", () => {
+    for (const name of ["PDFViewer", "PDFDownloadLink", "BlobProvider"] as const) {
+      const render = node[name] as unknown as (props: object) => { type: unknown };
+      expect(render({ worker: null, props: {} }).type, name).toBe(browser[name]);
+    }
+  });
+
   it("keeps every API and primitive on the default export of both entries", () => {
     const apis = [
       "pdf",
