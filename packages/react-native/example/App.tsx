@@ -5,13 +5,26 @@ import { Button, StyleSheet, Text, View } from "react-native";
 
 import { Report } from "./report";
 
-/** Writes report.pdf to the app's documents folder and says how it went. */
+/**
+ * Writes report.pdf to the app's documents folder and says how it went, with the longest time the
+ * JS thread couldn't run a timer during the render.
+ */
 async function writeReport() {
-  const started = Date.now();
-  const path = await renderToFile(<Report />, new File(Paths.document, "report.pdf").uri);
-  const ms = Date.now() - started;
-  const bytes = await pdf(<Report />).toBuffer();
-  return `Wrote ${path} in ${ms} ms. toBuffer gave ${bytes.length} bytes.`;
+  let last = Date.now();
+  let pause = 0;
+  const timer = setInterval(() => {
+    pause = Math.max(pause, Date.now() - last);
+    last = Date.now();
+  }, 10);
+  try {
+    const started = Date.now();
+    const path = await renderToFile(<Report />, new File(Paths.document, "report.pdf").uri);
+    const ms = Date.now() - started;
+    const bytes = await pdf(<Report />).toBuffer();
+    return `Wrote ${path} in ${ms} ms. toBuffer gave ${bytes.length} bytes. Longest JS pause: ${pause} ms.`;
+  } finally {
+    clearInterval(timer);
+  }
 }
 
 export default function App() {
