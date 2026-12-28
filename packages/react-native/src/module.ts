@@ -7,18 +7,22 @@ export interface Step {
   id: number;
 }
 
-/** The engine's calls each take the JS functions the engine calls back during that call. */
+/**
+ * The engine runs on a thread of its own. `addFont` and `addImage` queue their work there (a
+ * failure rejects the next render); `render`, `begin` and `pushRows` settle once the engine is
+ * done, and take the JS functions it calls back meanwhile, on the JS thread.
+ */
 export interface NativeEngine {
-  addFont(family: string, weight: number, italic: boolean, bytes: Uint8Array): number;
-  addImage(id: number, bytes: Uint8Array): number;
-  render(json: string, onChunk: (chunk: ArrayBuffer) => void, callbacks: object): number;
-  begin(json: string, onChunk: (chunk: ArrayBuffer) => void, callbacks: object): Step;
+  addFont(family: string, weight: number, italic: boolean, bytes: Uint8Array): void;
+  addImage(id: number, bytes: Uint8Array): void;
+  render(json: string, onChunk: (chunk: ArrayBuffer) => void, callbacks: object): Promise<number>;
+  begin(json: string, onChunk: (chunk: ArrayBuffer) => void, callbacks: object): Promise<Step>;
   pushRows(
     id: number,
     json: string,
     onChunk: (chunk: ArrayBuffer) => void,
     callbacks: object,
-  ): Step;
+  ): Promise<Step>;
   pages(): string;
   lastError(): string | null;
   free(): void;

@@ -39,7 +39,8 @@ export async function loadPageWidth(): Promise<(props: object) => number> {
   return (props) => module.pageWidth(JSON.stringify(props));
 }
 
-/** Creates an engine in the native library. Every call runs synchronously on the JS thread. */
+/** Creates an engine in the native library. It renders on a thread of its own, so the JS thread
+ * stays free; it calls the document's functions back on the JS thread. */
 export async function createEngine(): Promise<Engine> {
   const module = native();
   const engine = module.createEngine();
@@ -61,21 +62,23 @@ export async function createEngine(): Promise<Engine> {
 
   return {
     addFont(family, weight, italic, bytes) {
-      check(engine.addFont(family, weight, italic, bytes));
+      engine.addFont(family, weight, italic, bytes);
     },
     addImage(id, bytes) {
-      check(engine.addImage(id, bytes));
+      engine.addImage(id, bytes);
     },
-    render(treeJson, onChunk, callbacks = {}) {
-      check(engine.render(text(treeJson), chunks(onChunk), nativeCallbacks(callbacks, marker)));
+    async render(treeJson, onChunk, callbacks = {}) {
+      check(
+        await engine.render(text(treeJson), chunks(onChunk), nativeCallbacks(callbacks, marker)),
+      );
     },
-    begin(treeJson, onChunk, callbacks = {}) {
+    async begin(treeJson, onChunk, callbacks = {}) {
       // Kept for `pushRows`: the render goes on with the same functions.
       resumed = [chunks(onChunk), nativeCallbacks(callbacks, marker)];
-      return step(engine.begin(text(treeJson), ...resumed));
+      return step(await engine.begin(text(treeJson), ...resumed));
     },
-    pushRows(id, batchJson) {
-      return step(engine.pushRows(id, batchJson, ...resumed!));
+    async pushRows(id, batchJson) {
+      return step(await engine.pushRows(id, batchJson, ...resumed!));
     },
     hyphenateBuiltin(word) {
       return JSON.parse(module.hyphenateBuiltin(word));

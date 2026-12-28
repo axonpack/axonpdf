@@ -2,8 +2,9 @@
 
 An Expo app that writes a four-page report to the app's documents folder when it opens. The report
 (`report.tsx`) uses a registered font and an image bundled with the app, and a fixed footer whose
-`render` function prints `Page N of M` on every page. `App.tsx` shows where the file went and logs
-the same line.
+`render` function prints `Page N of M` on every page. `App.tsx` shows where the file went, how long
+the render took and the longest time the JS thread couldn't run a timer meanwhile, and logs the same
+line.
 
 ## Run it
 
