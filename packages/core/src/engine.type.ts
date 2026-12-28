@@ -51,13 +51,14 @@ export interface Engine {
   addImage(id: number, bytes: Uint8Array): void;
   /**
    * Renders the tree; `onChunk` gets each piece of the PDF, in order, as it is written. Pass a
-   * function that makes the JSON to let a large string be freed while the engine runs.
+   * function that makes the JSON to let a large string be freed while the engine runs. The React
+   * Native engine renders on a thread of its own and returns a promise; await the result.
    */
   render(
     treeJson: string | (() => string),
     onChunk: (chunk: Uint8Array) => void,
     callbacks?: Callbacks,
-  ): void;
+  ): void | Promise<void>;
   /**
    * Starts a render that stops when it needs rows: returns the id of the `Rows` whose next batch
    * it needs (give it with `pushRows`), or `undefined` when the file is complete. Finished
@@ -67,9 +68,9 @@ export interface Engine {
     treeJson: string | (() => string),
     onChunk: (chunk: Uint8Array) => void,
     callbacks?: Callbacks,
-  ): number | undefined;
+  ): number | undefined | Promise<number | undefined>;
   /** Pushes a batch `{"children":[...],"done":bool}` to the `Rows` with `id`; returns as `begin`. */
-  pushRows(id: number, batchJson: string): number | undefined;
+  pushRows(id: number, batchJson: string): number | undefined | Promise<number | undefined>;
   /** The built-in split of a word: at its soft hyphens, else by the English patterns. */
   hyphenateBuiltin(word: string): string[];
   /** Turns phase timing on, from nothing measured, or off, for every engine in this process. */

@@ -178,12 +178,12 @@ async function renderOnce(
             leave?.();
           }
         });
-      engine.render(json, onChunk, { ...callbacks, rows });
+      await engine.render(json, onChunk, { ...callbacks, rows });
       return engine.pages();
     }
     // An async Rows: the engine stops whenever it needs a batch, and carries on once it's pushed.
     // Batches are made between engine calls, so images in rows can load then.
-    let id = engine.begin(json, onChunk, callbacks);
+    let id = await engine.begin(json, onChunk, callbacks);
     while (id !== undefined) {
       const source = session.rows.get(id)!;
       recorder?.mark(source.lazy ? "tree" : "rows");
@@ -192,7 +192,7 @@ async function renderOnce(
       await settle(session);
       addImages();
       recorder?.mark("engine");
-      id = engine.pushRows(id, batch);
+      id = await engine.pushRows(id, batch);
     }
     return engine.pages();
   } finally {
