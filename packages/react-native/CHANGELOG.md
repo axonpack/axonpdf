@@ -1,5 +1,13 @@
 # @axonpdf/react-native
 
+## 0.0.10
+
+### Patch Changes
+
+- Updated dependencies [40d177d]
+  - @axonpdf/react@0.0.10
+  - @axonpdf/core@0.0.10
+
 ## 0.0.9
 
 ### Patch Changes
